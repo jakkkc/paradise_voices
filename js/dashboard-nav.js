@@ -100,6 +100,7 @@ function selectTab(view, key) {
     b.setAttribute("aria-selected", on);
     b.tabIndex = on ? 0 : -1;
   });
+  view.dispatchEvent(new CustomEvent("tabchange", { detail: key }));
 }
 
 function initTabs(viewId) {

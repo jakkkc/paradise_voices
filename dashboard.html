@@ -104,6 +104,7 @@
         </section>
 
         <section class="tab-panel" data-tab="trends" data-label="Trends">
+        <div class="compare-summary" id="trends-compare-summary" style="display:none;"></div>
         <h3 class="section-title" id="trend-title"></h3>
         <div class="chart-wrap" id="trend-chart-canvas-wrap"><canvas id="trend-chart"></canvas></div>
         <p id="trend-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
@@ -126,6 +127,7 @@
         </section>
 
         <section class="tab-panel" data-tab="guests" data-label="Guests &amp; Staff">
+        <div class="compare-summary" id="guests-compare-summary" style="display:none;"></div>
         <h3 class="section-title" id="leaderboard-title"></h3>
         <div id="leaderboard-list"></div>
 
@@ -134,6 +136,38 @@
 
         <h3 class="section-title">How Feedback Was Collected</h3>
         <div id="source-breakdown"></div>
+        </section>
+
+        <section class="tab-panel" data-tab="compare" data-label="Compare">
+          <div class="compare-controls">
+            <div><label for="cmp-view">Compare by</label><select id="cmp-view"></select></div>
+            <div id="cmp-range-controls">
+              <label for="cmp-preset">Periods</label>
+              <select id="cmp-preset">
+                <option value="month">This month vs same days last month</option>
+                <option value="year">This month vs same days last year</option>
+                <option value="30">Last 30 days vs the 30 before</option>
+                <option value="own">Choose my own dates</option>
+              </select>
+            </div>
+            <div id="cmp-measure-wrap"><label for="cmp-measure">Chart shows</label><select id="cmp-measure"></select></div>
+          </div>
+          <div class="compare-own" id="cmp-own" style="display:none;">
+            <fieldset>
+              <legend>Period A</legend>
+              <label for="cmp-a-from">From</label><input type="date" id="cmp-a-from" />
+              <label for="cmp-a-to">To</label><input type="date" id="cmp-a-to" />
+            </fieldset>
+            <fieldset>
+              <legend>Period B</legend>
+              <label for="cmp-b-from">From</label><input type="date" id="cmp-b-from" />
+              <label for="cmp-b-to">To</label><input type="date" id="cmp-b-to" />
+            </fieldset>
+          </div>
+          <p class="compare-note" id="cmp-note"></p>
+          <div class="compare-table-wrap"><table class="compare-table" id="cmp-table"></table></div>
+          <div class="chart-wrap" id="cmp-chart-wrap"><canvas id="cmp-chart"></canvas></div>
+          <button class="btn btn-secondary" id="cmp-download" style="width:auto; padding:10px 18px; margin-top:16px;">Download table (CSV)</button>
         </section>
 
         <section class="tab-panel" data-tab="comments" data-label="Comments">
@@ -207,5 +241,6 @@
   <script src="js/dashboard-qr.js"></script>
   <script src="js/dashboard-feedback.js"></script>
   <script src="js/dashboard-nav.js"></script>
+  <script src="js/dashboard-compare.js"></script>
 </body>
 </html>

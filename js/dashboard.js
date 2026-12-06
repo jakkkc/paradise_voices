@@ -368,6 +368,8 @@ function renderDashboard() {
   renderCategoryChart(period);
   renderLeaderboard(period);
   renderCommentGroups(period);
+  renderCompareSummaries(period); // dashboard-compare.js
+  renderCompare();
 }
 
 function renderIconStatRow(rows) {
