@@ -2089,3 +2089,62 @@ input[type="range"] {
     gap: 0;
   }
 }
+
+/* ---- Comparison report (PDF) ---- */
+
+.compare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.compare-actions .btn {
+  width: auto;
+  padding: 10px 18px;
+}
+
+#print-report.compare-print .compare-table {
+  white-space: normal;
+  font-size: 0.78rem;
+}
+
+#print-report.compare-print .compare-table th,
+#print-report.compare-print .compare-table td {
+  position: static;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+#print-report.compare-print .compare-table td {
+  white-space: nowrap;
+}
+
+#print-report.compare-print .compare-table th:first-child {
+  text-align: left;
+}
+
+#print-report.compare-print .compare-table thead th {
+  background: #f5efe8;
+}
+
+#print-report.compare-print .compare-table tr {
+  break-inside: avoid;
+}
+
+#print-report.compare-print .report-block:first-of-type {
+  break-inside: auto;
+}
+
+#print-report.compare-print .report-chart-img {
+  max-height: 120mm;
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+#print-report .compare-legend {
+  font-size: 0.78rem;
+  color: #555;
+}

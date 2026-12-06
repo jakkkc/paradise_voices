@@ -260,7 +260,7 @@ function renderCompare() {
 function cmpShowEmpty(message) {
   cmpEl("cmp-table").innerHTML = `<tbody><tr><td class="empty-note">${escHtml(message)}</td></tr></tbody>`;
   cmpEl("cmp-chart-wrap").style.display = "none";
-  cmpEl("cmp-download").disabled = true;
+  cmpSetDownloads(false);
   if (cmpChartInstance) cmpChartInstance.destroy();
   cmpChartInstance = null;
   cmp.csv = null;
@@ -338,7 +338,7 @@ function renderCompareGroups(view) {
     [groupHead, ...CMP_MEASURES.map((m) => m.label)],
     ...groups.map((g) => [csvText(g.label), ...CMP_MEASURES.map((m) => csvNum(g.stats[m.key] === null ? null : Number(g.stats[m.key].toFixed(m.dp))))]),
   ];
-  cmpEl("cmp-download").disabled = false;
+  cmpSetDownloads(true);
 
   const measure = CMP_MEASURES.find((m) => m.key === cmpEl("cmp-measure").value) || CMP_MEASURES[1];
   const charted = groups.filter((g) => !g.extra);
@@ -413,7 +413,7 @@ function renderCompareRanges() {
       return [csvText(m.label), num(a.stats[m.key]), num(b.stats[m.key]), csvNum(c.value ?? (c.text === "no change" ? 0 : null))];
     }),
   ];
-  cmpEl("cmp-download").disabled = false;
+  cmpSetDownloads(true);
 
   const rated = CMP_MEASURES.filter((m) => m.key === "overall" || RATING_FIELDS.some((f) => f.key === m.key));
   cmpDrawChart({
@@ -439,6 +439,58 @@ function cmpDrawChart({ labels, datasets, scale, legend }) {
       plugins: { legend: { display: legend, position: "bottom" } },
     },
   });
+}
+
+function cmpSetDownloads(on) {
+  cmpEl("cmp-download").disabled = !on;
+  cmpEl("cmp-pdf").disabled = !on;
+}
+
+// ---------- PDF (printed through the browser's "Save as PDF") ----------
+
+function printCompareReport() {
+  if (!cmp.csv) return;
+  const view = cmpCurrentView();
+  const branchSelect = document.getElementById("branch-filter");
+  const branch = branchSelect.options[branchSelect.selectedIndex].textContent;
+  const dateSelect = document.getElementById("date-filter");
+  let dates;
+  if (view === "ranges") {
+    dates = cmp.groups.map((g, i) => `${i ? "B" : "A"}: ${g.label} (${cmpRangeLabel(g.range.from, g.range.to)})`).join(" vs ");
+  } else if (view === "month") {
+    dates = "Last 12 months";
+  } else if (dateSelect.value === "custom") {
+    const f = document.getElementById("date-from").value;
+    const t = document.getElementById("date-to").value;
+    dates = `${f || "start"} to ${t || "today"}`;
+  } else {
+    dates = dateSelect.options[dateSelect.selectedIndex].textContent;
+  }
+  const generatedAt = new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
+  // The on-screen table without its buttons.
+  const table = cmpEl("cmp-table").cloneNode(true);
+  table.removeAttribute("id");
+  table.querySelectorAll("button").forEach((b) => b.replaceWith(document.createTextNode(b.textContent.replace(/ [↑↓]$/, ""))));
+
+  const chart = reportChartHtml(cmpChartInstance, "cmp-chart-wrap", "No chart for this comparison.");
+  const measure = (CMP_MEASURES.find((m) => m.key === cmpEl("cmp-measure").value) || CMP_MEASURES[1]).label;
+  const by = { month: "month", weekday: "day of week", room: "room", source: "how it was collected", guest: "guest type" }[view];
+  const chartTitle = view === "ranges" ? "Ratings: Period A vs Period B" : `${measure} by ${by}`;
+
+  const target = document.getElementById("print-report");
+  target.className = "compare-print";
+  target.innerHTML = `
+    <h1>Paradise Voices — Comparison Report</h1>
+    <div class="report-meta">${escHtml(CMP_VIEWS[view])} • ${escHtml(branch)} • ${escHtml(dates)} • Generated ${escHtml(generatedAt)}</div>
+    <div class="report-block">${table.outerHTML}</div>
+    <p class="compare-legend">▲ best and ▼ weakest in each column${view === "ranges" ? " (change column: A compared with B)" : ""}. Groups with fewer than ${CMP_MIN} responses are greyed and not ranked. NPS runs from −100 to 100; CSAT is the share of ratings that are 4 or 5 stars.</p>
+    <div class="report-block">
+      <div class="report-section-title">${escHtml(chartTitle)}</div>
+      ${chart}
+    </div>
+  `;
+  printWithPageRule("size: A4 landscape; margin: 12mm;");
 }
 
 // ---------- Opening feedback for a group ----------
@@ -601,6 +653,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const go = e.target.closest(".compare-go");
     if (go) openCompareView(go.dataset.compareView);
   });
+
+  cmpEl("cmp-pdf").addEventListener("click", printCompareReport);
 
   cmpEl("cmp-download").addEventListener("click", () => {
     if (!cmp.csv) return;
