@@ -109,13 +109,22 @@
           <div class="trend-unit" role="group" aria-label="Show points by">
             <span class="trend-controls-label">Show by</span>
             <div class="chip-group" id="trend-unit"></div>
+            <span class="trend-unit-note" id="trend-unit-note"></span>
           </div>
           <label class="trend-toggle"><input type="checkbox" id="trend-previous" /> Compare with previous period</label>
           <label class="trend-toggle"><input type="checkbox" id="trend-split" /> One line per branch</label>
+          <div class="trend-areas-row" role="group" aria-label="Rating Trend lines">
+            <span class="trend-controls-label">Rating lines</span>
+            <div class="chip-group" id="trend-areas"></div>
+          </div>
         </div>
         <h3 class="section-title" id="trend-title"></h3>
         <div class="chart-wrap" id="trend-chart-canvas-wrap"><canvas id="trend-chart"></canvas></div>
         <p id="trend-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
+
+        <h3 class="section-title">Feedback Volume</h3>
+        <div class="chart-wrap" id="volume-chart-wrap"><canvas id="volume-chart"></canvas></div>
+        <p id="volume-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
 
         <h3 class="section-title" id="nps-breakdown-title"></h3>
         <div class="chart-wrap" id="nps-breakdown-wrap">
@@ -124,6 +133,7 @@
         <p id="nps-breakdown-empty" class="empty-note" style="display:none;">No NPS responses in this period yet.</p>
 
         <h3 class="section-title" id="nps-trend-title"></h3>
+        <p class="trend-sub" id="nps-trend-sub" style="display:none;"></p>
         <div class="chart-wrap" id="nps-trend-canvas-wrap"><canvas id="nps-trend-chart"></canvas></div>
         <p id="nps-trend-empty" class="empty-note" style="display:none;">No NPS responses in this period yet.</p>
 
@@ -132,6 +142,21 @@
 
         <h3 class="section-title">Room Category Performance</h3>
         <div class="chart-wrap"><canvas id="category-chart"></canvas></div>
+
+        <h3 class="section-title">Busy Times</h3>
+        <p class="trend-sub" id="busy-summary"></p>
+        <div class="busy-grid" id="busy-grid">
+          <div class="chart-wrap" id="busy-day-wrap">
+            <div class="busy-title">By day of the week</div>
+            <canvas id="busy-day-chart"></canvas>
+          </div>
+          <div class="chart-wrap" id="busy-hour-wrap">
+            <div class="busy-title">By hour of the day</div>
+            <canvas id="busy-hour-chart"></canvas>
+            <p class="busy-note" id="busy-hour-note"></p>
+          </div>
+        </div>
+        <p id="busy-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
         </section>
 
         <section class="tab-panel" data-tab="guests" data-label="Guests &amp; Staff">

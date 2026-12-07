@@ -2209,3 +2209,73 @@ input[type="range"] {
   font-size: 0.8em;
   color: #666;
 }
+
+/* ---- Trends: rating lines, volume, busy times ---- */
+
+.trend-unit-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.trend-areas-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.trend-controls .area-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.trend-controls .area-chip.on {
+  border-color: var(--area);
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+.area-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.area-chip.on .area-dot {
+  background: var(--area);
+}
+
+.trend-sub {
+  margin: -4px 0 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.busy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.busy-title {
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.busy-note {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .busy-grid {
+    grid-template-columns: 1fr;
+  }
+}

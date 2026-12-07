@@ -1439,8 +1439,13 @@ function generateAndPrintReport() {
     <div class="report-block">${cloneForReport("alltime-panel")}</div>
 
     <div class="report-block">
-      <div class="report-section-title">Rating Trend <span class="report-sub">(${escHtml(trendDescription())})</span></div>
+      <div class="report-section-title">Rating Trend <span class="report-sub">(${escHtml(trendDescription(true))})</span></div>
       ${reportChartHtml(trendChartInstance, "trend-chart-canvas-wrap", noData)}
+    </div>
+
+    <div class="report-block">
+      <div class="report-section-title">Feedback Volume <span class="report-sub">(${escHtml(trendDescription())})</span></div>
+      ${reportChartHtml(volumeChartInstance, "volume-chart-wrap", noData)}
     </div>
 
     <div class="report-block">
@@ -1451,6 +1456,15 @@ function generateAndPrintReport() {
     <div class="report-block">
       <div class="report-section-title">NPS Trend <span class="report-sub">(${escHtml(trendDescription())})</span></div>
       ${reportChartHtml(npsTrendChartInstance, "nps-trend-canvas-wrap", "No NPS responses in this period.")}
+    </div>
+
+    <div class="report-block">
+      <div class="report-section-title">Busy Times</div>
+      <p class="compare-legend">${escHtml(document.getElementById("busy-summary").textContent)}</p>
+      <div class="report-sub">By day of the week</div>
+      ${reportChartHtml(busyDayChartInstance, null, noData)}
+      <div class="report-sub">By hour of the day</div>
+      ${reportChartHtml(busyHourChartInstance, null, noData)}
     </div>
 
     <div class="report-block">

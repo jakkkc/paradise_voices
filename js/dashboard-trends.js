@@ -1,15 +1,31 @@
 // ==========================================================
 // Paradise Voices - dashboard-trends.js
-// Rating Trend and NPS Trend charts on the Analytics "Trends" tab, with
-// comparisons: points by day, week or month, a dashed line for the
-// previous period, and one line per branch.
+// The Analytics "Trends" tab: Rating Trend (one line per rating area if
+// wanted), Feedback Volume, NPS Trend and Busy times. Points by day, week or
+// month, with a dashed line for the previous period and one line per branch.
 // ==========================================================
 
 const TREND_UNITS = { day: "Day", week: "Week", month: "Month" };
 const TREND_PREV_COLOR = "#B9A89A";
 
+// "overall" is the pooled average of every rating; the rest are RATING_FIELDS.
+const TREND_AREAS = [
+  { key: "overall", label: "Overall avg", color: "#B76542" },
+  { key: "front_office_rating", label: "Front Office", color: "#2F6B5E" },
+  { key: "housekeeping_rating", label: "Housekeeping", color: "#3F5E8C" },
+  { key: "room_comfort_rating", label: "Room Comfort", color: "#8A5A9E" },
+  { key: "facilities_rating", label: "Facilities", color: "#C49A2C" },
+  { key: "wifi_rating", label: "Wifi & Speed", color: "#4F9A8A" },
+  { key: "value_rating", label: "Value for Money", color: "#A2486A" },
+  { key: "overall_rating", label: "Overall Stay", color: "#432A17" },
+];
+
 // unit: null = chosen automatically from the length of the period.
-const trendState = { unit: null, previous: false, split: false };
+const trendState = { unit: null, previous: false, split: false, areas: ["overall"] };
+
+let volumeChartInstance = null;
+let busyDayChartInstance = null;
+let busyHourChartInstance = null;
 
 // ---------- Buckets ----------
 
@@ -78,8 +94,9 @@ function trendCanCompare() {
   return getPreviousPeriod() !== null;
 }
 
+// One line per branch only with one rating area: more would be a tangle.
 function trendCanSplit() {
-  return document.getElementById("branch-filter").value === "all" && mgmtState.branches.length > 1;
+  return document.getElementById("branch-filter").value === "all" && mgmtState.branches.length > 1 && trendState.areas.length === 1;
 }
 
 // The previous period's rows, each moved forward onto the matching date of
@@ -103,28 +120,46 @@ function trendPreviousRows() {
     });
 }
 
-// One entry per line to draw: { label, rows, color, dashed }.
-function trendSeries(rows, mainColor) {
+function trendArea(key) {
+  return TREND_AREAS.find((a) => a.key === key);
+}
+
+function trendAreaValue(key) {
+  return key === "overall" ? pooledAverage : (rows) => average(rows, key);
+}
+
+// One entry per line to draw: { label, rows, color, dashed, valueOf }.
+// With several rating areas there is a line per area, and the previous
+// period is drawn for "Overall avg" only.
+function trendSeries(rows, mainColor, valueOf, areas) {
   const previous = trendPreviousRows();
   const groups = [];
-  if (trendState.split && trendCanSplit()) {
+  if (areas && areas.length > 1) {
+    areas.forEach((key) => {
+      const a = trendArea(key);
+      groups.push({ label: a.label, rows, color: a.color, dashed: false, valueOf: trendAreaValue(key) });
+      if (previous && key === "overall") {
+        groups.push({ label: `${a.label}, previous`, rows: previous, color: TREND_PREV_COLOR, dashed: true, valueOf: trendAreaValue(key) });
+      }
+    });
+  } else if (trendState.split && trendCanSplit()) {
     mgmtState.branches.forEach((b) => {
       const color = BRAND_COLORS[(b.code || "").toLowerCase()] || mainColor;
-      groups.push({ label: b.code || b.name, rows: rows.filter((r) => r.branch_id === b.id), color, dashed: false });
+      groups.push({ label: b.code || b.name, rows: rows.filter((r) => r.branch_id === b.id), color, dashed: false, valueOf });
       if (previous) {
-        groups.push({ label: `${b.code || b.name} previous`, rows: previous.filter((r) => r.branch_id === b.id), color, dashed: true });
+        groups.push({ label: `${b.code || b.name} previous`, rows: previous.filter((r) => r.branch_id === b.id), color, dashed: true, valueOf });
       }
     });
   } else {
-    groups.push({ label: previous ? "This period" : "All", rows, color: mainColor, dashed: false });
-    if (previous) groups.push({ label: "Previous period", rows: previous, color: TREND_PREV_COLOR, dashed: true });
+    groups.push({ label: previous ? "This period" : "All", rows, color: mainColor, dashed: false, valueOf });
+    if (previous) groups.push({ label: "Previous period", rows: previous, color: TREND_PREV_COLOR, dashed: true, valueOf });
   }
   return groups;
 }
 
 // ---------- Drawing ----------
 
-function trendDataset(series, buckets, unit, valueOf) {
+function trendDataset(series, buckets, unit) {
   const byKey = {};
   series.rows.forEach((r) => {
     const key = trendKey(new Date(r.created_at), unit);
@@ -133,7 +168,7 @@ function trendDataset(series, buckets, unit, valueOf) {
   const many = buckets.length > 40;
   return {
     label: series.label,
-    data: buckets.map((b) => (byKey[b.key] ? valueOf(byKey[b.key]) : null)),
+    data: buckets.map((b) => (byKey[b.key] ? series.valueOf(byKey[b.key]) : null)),
     counts: buckets.map((b) => (byKey[b.key] ? byKey[b.key].length : 0)),
     // The real dates of the previous period, for the tooltip.
     realDates: series.dashed
@@ -144,6 +179,7 @@ function trendDataset(series, buckets, unit, valueOf) {
           return first.toLocaleDateString(undefined, { month: "short", day: "numeric" });
         })
       : null,
+    dashed: series.dashed,
     borderColor: series.color,
     backgroundColor: series.color,
     pointBackgroundColor: series.dashed ? "#fff" : series.color,
@@ -185,22 +221,24 @@ function trendYScale(datasets, { lo, hi, minSpan }) {
   };
 }
 
-function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, range, previousChart }) {
+function trendShowChart(wrapId, emptyId, hasData) {
+  document.getElementById(wrapId).style.display = hasData ? "block" : "none";
+  document.getElementById(emptyId).style.display = hasData ? "none" : "block";
+}
+
+function trendTooltipWhen(ds, i) {
+  return ds.realDates && ds.realDates[i] ? `, from ${ds.realDates[i]}` : "";
+}
+
+function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, areas, range, previousChart }) {
   if (previousChart) previousChart.destroy();
-  const wrap = document.getElementById(wrapId);
-  const empty = document.getElementById(emptyId);
-  if (rows.length === 0) {
-    wrap.style.display = "none";
-    empty.style.display = "block";
-    return null;
-  }
-  wrap.style.display = "block";
-  empty.style.display = "none";
+  trendShowChart(wrapId, emptyId, rows.length > 0);
+  if (rows.length === 0) return null;
 
   const span = trendSpan(rows);
   const unit = trendUnit(span);
   const buckets = trendBuckets(span, unit);
-  const datasets = trendSeries(rows, mainColor).map((s) => trendDataset(s, buckets, unit, valueOf));
+  const datasets = trendSeries(rows, mainColor, valueOf, areas).map((s) => trendDataset(s, buckets, unit));
 
   return new Chart(document.getElementById(canvasId).getContext("2d"), {
     type: "line",
@@ -218,8 +256,7 @@ function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, r
               if (ctx.raw === null) return null;
               const ds = ctx.dataset;
               const n = ds.counts[ctx.dataIndex];
-              const when = ds.realDates && ds.realDates[ctx.dataIndex] ? `, from ${ds.realDates[ctx.dataIndex]}` : "";
-              return `${ds.label}: ${Number(ctx.raw).toFixed(range.hi === 5 ? 1 : 0)} (${n} response${n === 1 ? "" : "s"}${when})`;
+              return `${ds.label}: ${Number(ctx.raw).toFixed(range.hi === 5 ? 1 : 0)} (${n} response${n === 1 ? "" : "s"}${trendTooltipWhen(ds, ctx.dataIndex)})`;
             },
           },
         },
@@ -228,25 +265,96 @@ function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, r
   });
 }
 
-// Replaces the one-line charts that used to live in dashboard.js.
+// ---------- Rating Trend ----------
+
+// Called by renderDashboard() in dashboard.js. Also draws Feedback Volume
+// and Busy times, which use the same rows.
 function renderTrendChart(rows) {
   document.getElementById("trend-title").innerHTML = `${ICONS.trend} Rating Trend`;
   renderTrendControls(rows);
+  const areas = trendState.areas;
+  const single = areas.length === 1 ? trendArea(areas[0]) : null;
   trendChartInstance = drawTrendChart({
     canvasId: "trend-chart",
     wrapId: "trend-chart-canvas-wrap",
     emptyId: "trend-chart-empty",
     rows,
-    mainColor: BRAND_COLORS.hpc,
-    valueOf: pooledAverage,
+    mainColor: single ? single.color : BRAND_COLORS.hpc,
+    valueOf: single ? trendAreaValue(single.key) : pooledAverage,
+    areas,
     range: { lo: 1, hi: 5, minSpan: 1 },
     previousChart: trendChartInstance,
   });
+  renderVolumeChart(rows);
+  renderBusyTimes(rows);
+}
+
+// ---------- Feedback Volume ----------
+
+function renderVolumeChart(rows) {
+  if (volumeChartInstance) volumeChartInstance.destroy();
+  volumeChartInstance = null;
+  trendShowChart("volume-chart-wrap", "volume-chart-empty", rows.length > 0);
+  if (rows.length === 0) return;
+
+  const span = trendSpan(rows);
+  const unit = trendUnit(span);
+  const buckets = trendBuckets(span, unit);
+  const count = (rs) => rs.length;
+  const datasets = trendSeries(rows, "#D68A52", count).map((s) => {
+    const ds = trendDataset(s, buckets, unit);
+    return {
+      label: ds.label,
+      data: ds.data.map((v) => v || 0),
+      realDates: ds.realDates,
+      backgroundColor: s.dashed ? s.color + "66" : s.color,
+      borderColor: s.color,
+      borderWidth: s.dashed ? 1.5 : 0,
+      borderDash: s.dashed ? [4, 3] : [],
+      borderRadius: 4,
+    };
+  });
+
+  volumeChartInstance = new Chart(document.getElementById("volume-chart").getContext("2d"), {
+    type: "bar",
+    data: { labels: buckets.map((b) => b.label), datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grace: "10%" },
+        x: { ticks: { autoSkip: true, maxRotation: 0 } },
+      },
+      plugins: {
+        legend: { display: datasets.length > 1, position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${ctx.raw} response${ctx.raw === 1 ? "" : "s"}${trendTooltipWhen(ctx.dataset, ctx.dataIndex)}`,
+          },
+        },
+      },
+    },
+  });
+}
+
+// ---------- NPS Trend ----------
+
+function npsBand(score) {
+  if (score < 0) return "needs work";
+  if (score < 30) return "good";
+  if (score < 70) return "great";
+  return "excellent";
 }
 
 function renderNpsTrendChart(rows) {
   document.getElementById("nps-trend-title").innerHTML = `${ICONS.trend} NPS Trend`;
   const answered = rows.filter((r) => r.nps !== null && r.nps !== undefined);
+
+  const sub = document.getElementById("nps-trend-sub");
+  const nps = computeNps(answered);
+  sub.style.display = nps ? "" : "none";
+  if (nps) sub.textContent = `Currently ${nps.score} — ${npsBand(nps.score)} (${nps.count} response${nps.count === 1 ? "" : "s"}). Below 0 needs work, 0–29 good, 30–69 great, 70+ excellent.`;
+
   npsTrendChartInstance = drawTrendChart({
     canvasId: "nps-trend-chart",
     wrapId: "nps-trend-canvas-wrap",
@@ -254,12 +362,108 @@ function renderNpsTrendChart(rows) {
     rows: answered,
     mainColor: BRAND_COLORS.hpt,
     valueOf: (rs) => {
-      const nps = computeNps(rs);
-      return nps ? nps.score : null;
+      const n = computeNps(rs);
+      return n ? n.score : null;
     },
     range: { lo: -100, hi: 100, minSpan: 40 },
     previousChart: npsTrendChartInstance,
   });
+}
+
+// ---------- Busy times ----------
+
+const BUSY_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// Responses and average rating per group. The average is left out under
+// CMP_MIN responses (dashboard-compare.js), as it isn't trustworthy.
+function busyGroups(rows, count, keyOf) {
+  const groups = Array.from({ length: count }, () => []);
+  rows.forEach((r) => groups[keyOf(new Date(r.created_at))].push(r));
+  return groups.map((rs) => ({ count: rs.length, avg: rs.length >= CMP_MIN ? pooledAverage(rs) : null }));
+}
+
+function drawBusyChart(canvasId, labels, groups, previousChart) {
+  if (previousChart) previousChart.destroy();
+  const line = { data: groups.map((g) => (g.avg === null ? null : Math.round(g.avg * 10) / 10)) };
+  return new Chart(document.getElementById(canvasId).getContext("2d"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { type: "line", label: "Avg rating", data: line.data, yAxisID: "yAvg", borderColor: BRAND_COLORS.hpt, backgroundColor: BRAND_COLORS.hpt, tension: 0.3, pointRadius: 3, spanGaps: true, clip: false, order: 0 },
+        { type: "bar", label: "Responses", data: groups.map((g) => g.count), yAxisID: "yCount", backgroundColor: "#D68A52", borderRadius: 4, order: 1 },
+      ],
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        // Ids must not start with "r", which Chart.js reads as a radial axis.
+        yCount: { type: "linear", axis: "y", position: "left", beginAtZero: true, ticks: { precision: 0 }, grace: "10%" },
+        yAvg: { type: "linear", axis: "y", position: "right", grid: { drawOnChartArea: false }, ...trendYScale([line], { lo: 1, hi: 5, minSpan: 1 }) },
+        x: { ticks: { autoSkip: true, maxRotation: 0 } },
+      },
+      plugins: {
+        legend: { position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) =>
+              ctx.dataset.type === "bar"
+                ? `Responses: ${ctx.raw}`
+                : ctx.raw === null
+                ? `Avg rating: too few responses`
+                : `Avg rating: ${Number(ctx.raw).toFixed(1)}`,
+          },
+        },
+      },
+    },
+  });
+}
+
+function renderBusyTimes(rows) {
+  const summary = document.getElementById("busy-summary");
+  const grid = document.getElementById("busy-grid");
+  const empty = document.getElementById("busy-empty");
+  if (busyDayChartInstance) busyDayChartInstance.destroy();
+  if (busyHourChartInstance) busyHourChartInstance.destroy();
+  busyDayChartInstance = busyHourChartInstance = null;
+
+  grid.style.display = rows.length ? "" : "none";
+  summary.style.display = rows.length ? "" : "none";
+  empty.style.display = rows.length ? "none" : "block";
+  if (!rows.length) return;
+
+  const days = busyGroups(rows, 7, (d) => (d.getDay() + 6) % 7);
+  busyDayChartInstance = drawBusyChart("busy-day-chart", BUSY_DAYS.map((d) => d.slice(0, 3)), days, null);
+
+  // Paper entries carry the time reception typed them in, not when the guest
+  // answered, so they are left out of the hours.
+  const timed = rows.filter((r) => r.source !== "paper");
+  const hoursAll = busyGroups(timed, 24, (d) => d.getHours());
+  const first = hoursAll.findIndex((h) => h.count > 0);
+  const last = hoursAll.reduce((l, h, i) => (h.count > 0 ? i : l), -1);
+  const hourLabel = (h) => `${String(h).padStart(2, "0")}:00`;
+  const hourWrap = document.getElementById("busy-hour-wrap");
+  hourWrap.style.display = first === -1 ? "none" : "";
+  if (first !== -1) {
+    const hours = hoursAll.slice(first, last + 1);
+    busyHourChartInstance = drawBusyChart("busy-hour-chart", hours.map((_, i) => hourLabel(first + i)), hours, null);
+  }
+  const paper = rows.length - timed.length;
+  document.getElementById("busy-hour-note").textContent = paper
+    ? `${paper} paper entr${paper === 1 ? "y is" : "ies are"} left out: their time is when reception typed them in.`
+    : "";
+
+  const most = (list) => list.reduce((best, g, i) => (g.count > (best ? list[best.i].count : 0) ? { i } : best), null);
+  const busyDay = most(days);
+  const busyHour = most(hoursAll);
+  const bestDay = days.reduce((best, g, i) => (g.avg !== null && (best === null || g.avg > days[best].avg) ? i : best), null);
+  const parts = [];
+  if (busyDay) parts.push(`Most responses on ${BUSY_DAYS[busyDay.i]} (${days[busyDay.i].count}).`);
+  if (busyHour) parts.push(`Busiest hour: ${hourLabel(busyHour.i)} (${hoursAll[busyHour.i].count}).`);
+  if (bestDay !== null) parts.push(`Best rated day: ${BUSY_DAYS[bestDay]} (${days[bestDay].avg.toFixed(1)}).`);
+  parts.push(`The rating line only shows where there are at least ${CMP_MIN} responses.`);
+  summary.textContent = parts.join(" ");
 }
 
 // ---------- Controls ----------
@@ -269,6 +473,13 @@ function renderTrendControls(rows) {
   document.querySelectorAll("#trend-unit .chip").forEach((c) => {
     const on = c.dataset.unit === unit;
     c.classList.toggle("active", on);
+    c.setAttribute("aria-pressed", on);
+  });
+  document.getElementById("trend-unit-note").textContent = `One point per ${unit}${trendState.unit ? "" : " (picked for you)"}`;
+
+  document.querySelectorAll("#trend-areas .chip").forEach((c) => {
+    const on = trendState.areas.includes(c.dataset.area);
+    c.classList.toggle("on", on);
     c.setAttribute("aria-pressed", on);
   });
 
@@ -282,17 +493,24 @@ function renderTrendControls(rows) {
   const canSplit = trendCanSplit();
   split.disabled = !canSplit;
   split.checked = trendState.split && canSplit;
-  split.parentElement.title = canSplit ? "" : "Choose All branches to see one line per branch.";
+  split.parentElement.title = canSplit
+    ? ""
+    : trendState.areas.length > 1
+    ? "Show one rating area to see one line per branch."
+    : "Choose All branches to see one line per branch.";
 }
 
 // "weekly, vs previous 7 days, by branch" for the printed report.
-function trendDescription() {
+function trendDescription(withAreas) {
   const rows = periodFilteredRows();
   const unit = trendUnit(trendSpan(rows));
   const parts = [{ day: "daily", week: "weekly", month: "monthly" }[unit]];
   const period = getPreviousPeriod();
   if (trendState.previous && period) parts.push(period.label);
   if (trendState.split && trendCanSplit()) parts.push("by branch");
+  if (withAreas && !(trendState.areas.length === 1 && trendState.areas[0] === "overall")) {
+    parts.push(trendState.areas.map((k) => trendArea(k).label).join(", "));
+  }
   return parts.join(", ");
 }
 
@@ -313,6 +531,23 @@ document.addEventListener("DOMContentLoaded", () => {
     trendState.unit = btn.dataset.unit;
     redrawTrends();
   });
+
+  const areaGroup = document.getElementById("trend-areas");
+  areaGroup.innerHTML = TREND_AREAS.map(
+    (a) => `<button type="button" class="chip area-chip" data-area="${a.key}" style="--area:${a.color}"><span class="area-dot"></span>${a.label}</button>`
+  ).join("");
+  areaGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    const key = btn.dataset.area;
+    const on = trendState.areas.includes(key);
+    if (on && trendState.areas.length === 1) return; // always keep one line
+    trendState.areas = on
+      ? trendState.areas.filter((k) => k !== key)
+      : TREND_AREAS.map((a) => a.key).filter((k) => k === key || trendState.areas.includes(k));
+    redrawTrends(); // the branch toggle may have switched off for the other charts
+  });
+
   document.getElementById("trend-previous").addEventListener("change", (e) => {
     trendState.previous = e.target.checked;
     redrawTrends();
