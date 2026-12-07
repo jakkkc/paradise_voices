@@ -1324,7 +1324,7 @@ function generateAndPrintReport() {
     <div class="report-block">
       <div class="report-section-title">What Drives NPS</div>
       <p class="compare-legend">${escHtml(document.getElementById("drivers-summary").textContent)}</p>
-      ${cloneForReport("drivers-list")}
+      ${cloneForReport("drivers-list").replace('<details class="driver-help">', '<details class="driver-help" open>')}
     </div>
 
     <div class="report-block">${cloneForReport("alltime-panel")}</div>

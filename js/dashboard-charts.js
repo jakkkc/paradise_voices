@@ -396,16 +396,24 @@ function computeDrivers(rows) {
   const paired = withNps.filter((r) => RATING_FIELDS.some((f) => r[f.key] !== null && r[f.key] !== undefined));
   if (paired.length < DRIVER_MIN_PAIRS) return { paired: paired.length, drivers: null };
 
+  // Areas that can't be judged are kept with the reason, so they don't just vanish.
+  const skipped = { few: [], same: [] };
   const drivers = RATING_FIELDS.map((f) => {
     const pairs = withNps.filter((r) => r[f.key] !== null && r[f.key] !== undefined).map((r) => [r[f.key], r.nps]);
-    if (pairs.length < DRIVER_MIN_AREA) return null;
+    if (pairs.length < DRIVER_MIN_AREA) {
+      skipped.few.push(f.label);
+      return null;
+    }
     const r = pearson(pairs);
-    if (r === null) return null;
+    if (r === null) {
+      skipped.same.push(f.label); // everyone gave the same score (or the same recommend score)
+      return null;
+    }
     return { field: f, r, avg: average(rows, f.key), n: pairs.length };
   })
     .filter(Boolean)
     .sort((a, b) => b.r - a.r);
-  if (!drivers.length) return { paired: paired.length, drivers: null };
+  if (!drivers.length) return { paired: paired.length, drivers: null, skipped };
 
   const midR = median(drivers.map((d) => d.r));
   // Weaker half by score (ties keep the stronger link first).
@@ -415,12 +423,26 @@ function computeDrivers(rows) {
     d.weakRank = weakestFirst.indexOf(d) + 1;
     d.tag = d.r >= midR && d.r > 0.1 ? (d.weakRank <= weakHalf ? "fix" : "strength") : "lower";
   });
-  return { paired: paired.length, drivers };
+  return { paired: paired.length, drivers, skipped };
 }
+
+// Plain words for how closely an area moves with recommending.
+function driverStrength(r) {
+  if (r >= 0.5) return { label: "Strong link", cls: "strong" };
+  if (r >= 0.3) return { label: "Some link", cls: "some" };
+  if (r >= 0.1) return { label: "Weak link", cls: "weak" };
+  return { label: "No clear link", cls: "none" };
+}
+
+const DRIVER_TAGS = {
+  fix: { label: "Fix first", help: "Matters a lot to recommending, and scores low. Best place to put effort." },
+  strength: { label: "Keep it up", help: "Matters a lot to recommending, and already scores well. Protect it." },
+  lower: { label: "Lower priority", help: "Guests' recommendation barely depends on it, so improving it won't move NPS much." },
+};
 
 function renderDrivers(rows) {
   const box = document.getElementById("drivers-list");
-  const { paired, drivers } = computeDrivers(rows);
+  const { paired, drivers, skipped } = computeDrivers(rows);
   if (!drivers) {
     const more = Math.max(0, DRIVER_MIN_PAIRS - paired);
     chartSummary("drivers-summary", "");
@@ -440,21 +462,48 @@ function renderDrivers(rows) {
   if (fixFirst && fixFirst !== top) sentence += ` Biggest opportunity: ${fixFirst.field.label} (matters a lot, scores ${fmt1(fixFirst.avg)}).`;
   chartSummary("drivers-summary", sentence);
 
-  const maxR = Math.max(...drivers.map((d) => d.r), 0.01);
-  const TAGS = { fix: "Fix first", strength: "Strength", lower: "Lower priority" };
-  box.innerHTML =
-    drivers
-      .map(
-        (d) => `
-      <div class="driver-row" data-fb='${escHtml(JSON.stringify({ "fb-field": d.field.key, "fb-sort": "lowest" }))}' role="button" tabindex="0">
+  const row = (d) => {
+    const strength = driverStrength(d.r);
+    const tag = DRIVER_TAGS[d.tag];
+    const width = Math.round(Math.max(0, Math.min(1, d.r)) * 100);
+    const why =
+      d.tag === "fix"
+        ? `Guests who rate ${d.field.label} low usually don't recommend you, and it scores ${fmt1(d.avg)} now.`
+        : d.tag === "strength"
+        ? `Guests who rate ${d.field.label} high usually recommend you, and it already scores ${fmt1(d.avg)}.`
+        : "";
+    return `
+      <div class="driver-row" data-fb='${escHtml(JSON.stringify({ "fb-field": d.field.key, "fb-sort": "lowest" }))}' role="button" tabindex="0"
+        aria-label="${escHtml(`${d.field.label}: ${strength.label}, scores ${fmt1(d.avg)}, ${tag.label}`)}">
         <span class="driver-name">${escHtml(d.field.label)}</span>
-        <span class="driver-track" title="Link with recommending: ${d.r.toFixed(2)}"><span class="driver-fill" style="width:${Math.max(0, (d.r / maxR) * 100)}%"></span></span>
+        <span class="driver-link">
+          <span class="driver-track" title="Link with recommending: ${d.r.toFixed(2)} (1 = moves exactly together)"><span class="driver-fill ${strength.cls}" style="width:${width}%"></span></span>
+          <span class="driver-strength">${strength.label}</span>
+        </span>
         <span class="driver-avg">${fmt1(d.avg)}★</span>
-        <span class="driver-tag ${d.tag}">${TAGS[d.tag]}</span>
-      </div>`
-      )
-      .join("") +
-    `<p class="driver-note">Longer bar = guests' rating for that area moves more closely with whether they'd recommend you (based on ${paired} responses). It shows a link, not proof of cause.</p>`;
+        <span class="driver-tag ${d.tag}" title="${escHtml(tag.help)}">${tag.label}</span>
+        ${why ? `<span class="driver-why">${escHtml(why)}</span>` : ""}
+      </div>`;
+  };
+
+  const left = [];
+  if (skipped.same.length) left.push(`Not enough difference in scores to judge: ${skipped.same.join(", ")} (almost everyone gave the same rating).`);
+  if (skipped.few.length) left.push(`Too few answers to judge: ${skipped.few.join(", ")}.`);
+
+  box.innerHTML = `
+    <div class="driver-head" aria-hidden="true">
+      <span>Area</span><span>How much it affects recommending</span><span>Score now</span><span>What to do</span>
+    </div>
+    ${drivers.map(row).join("")}
+    ${left.map((t) => `<p class="driver-left">${escHtml(t)}</p>`).join("")}
+    <details class="driver-help">
+      <summary>How to read this</summary>
+      <ul>
+        <li><strong>The bar</strong> answers: when guests score this area higher or lower, does their "would you recommend us" score go the same way? A longer bar means they move together more closely, so the area matters more to recommending.</li>
+        <li><strong>Fix first</strong>: ${escHtml(DRIVER_TAGS.fix.help)} <strong>Keep it up</strong>: ${escHtml(DRIVER_TAGS.strength.help)} <strong>Lower priority</strong>: ${escHtml(DRIVER_TAGS.lower.help)}</li>
+        <li>Based on ${paired} responses in the chosen dates that have both ratings and a recommend score. It shows a link, not proof that one causes the other. Click a row to read that area's lowest-rated feedback.</li>
+      </ul>
+    </details>`;
 }
 
 // ---------- Channels ----------

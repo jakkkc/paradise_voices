@@ -2292,24 +2292,53 @@ input[type="range"] {
   text-align: left;
 }
 
+.driver-head,
 .driver-row {
   display: grid;
-  grid-template-columns: 130px 1fr 52px 104px;
+  grid-template-columns: 150px 1fr 80px 130px;
   align-items: center;
-  gap: 10px;
-  padding: 8px 4px;
+  gap: 8px 16px;
+}
+
+.driver-head {
+  padding: 0 8px 8px;
+  border-bottom: 2px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.driver-head span:nth-child(3) {
+  text-align: right;
+}
+
+.driver-row {
+  padding: 12px 8px;
   border-bottom: 1px solid var(--border);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  color: var(--text-dark);
   cursor: pointer;
 }
 
-.driver-row:hover {
+.driver-row:hover,
+.driver-row:focus-visible {
   background: var(--cream);
 }
 
+.driver-name {
+  font-weight: 600;
+}
+
+.driver-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .driver-track {
-  height: 10px;
-  border-radius: 6px;
+  flex: 1;
+  height: 14px;
+  border-radius: 7px;
   background: var(--cream);
   overflow: hidden;
 }
@@ -2317,21 +2346,75 @@ input[type="range"] {
 .driver-fill {
   display: block;
   height: 100%;
+  border-radius: 7px;
   background: var(--terracotta);
+}
+
+.driver-fill.some {
+  opacity: 0.8;
+}
+
+.driver-fill.weak {
+  opacity: 0.55;
+}
+
+.driver-fill.none {
+  opacity: 0.35;
+}
+
+.driver-strength {
+  width: 104px;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  color: var(--text-dark);
 }
 
 .driver-avg {
   text-align: right;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .driver-tag {
   justify-self: start;
-  padding: 2px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   white-space: nowrap;
+}
+
+.driver-why {
+  grid-column: 2 / -1;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.driver-left {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.driver-help {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  color: var(--text-dark);
+}
+
+.driver-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--terracotta-dark);
+}
+
+.driver-help ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.driver-help li {
+  margin-bottom: 6px;
 }
 
 .driver-tag.fix {
@@ -2346,12 +2429,6 @@ input[type="range"] {
 
 .driver-tag.lower {
   background: var(--cream);
-  color: var(--text-muted);
-}
-
-.driver-note {
-  margin: 8px 0 0;
-  font-size: 0.78rem;
   color: var(--text-muted);
 }
 
@@ -2388,13 +2465,42 @@ input[type="range"] {
 }
 
 @media (max-width: 600px) {
-  .driver-row {
-    grid-template-columns: 1fr 44px 92px;
+  .driver-head {
+    display: none;
   }
 
-  .driver-track {
+  /* Name and tag on top, then the bar with its label, then the score. */
+  .driver-row {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .driver-link {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .driver-tag {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .driver-avg {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    text-align: left;
+  }
+
+  .driver-avg::before {
+    content: "Score now: ";
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .driver-why {
+    grid-column: 1 / -1;
+    grid-row: 4;
   }
 
   .channel-row .referral-bar-name {
