@@ -495,15 +495,7 @@ function renderDrivers(rows) {
       <span>Area</span><span>How much it affects recommending</span><span>Score now</span><span>What to do</span>
     </div>
     ${drivers.map(row).join("")}
-    ${left.map((t) => `<p class="driver-left">${escHtml(t)}</p>`).join("")}
-    <details class="driver-help">
-      <summary>How to read this</summary>
-      <ul>
-        <li><strong>The bar</strong> answers: when guests score this area higher or lower, does their "would you recommend us" score go the same way? A longer bar means they move together more closely, so the area matters more to recommending.</li>
-        <li><strong>Fix first</strong>: ${escHtml(DRIVER_TAGS.fix.help)} <strong>Keep it up</strong>: ${escHtml(DRIVER_TAGS.strength.help)} <strong>Lower priority</strong>: ${escHtml(DRIVER_TAGS.lower.help)}</li>
-        <li>Based on ${paired} responses in the chosen dates that have both ratings and a recommend score. It shows a link, not proof that one causes the other. Click a row to read that area's lowest-rated feedback.</li>
-      </ul>
-    </details>`;
+    ${left.map((t) => `<p class="driver-left">${escHtml(t)}</p>`).join("")}`;
 }
 
 // ---------- Channels ----------

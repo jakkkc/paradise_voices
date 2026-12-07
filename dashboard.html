@@ -94,18 +94,18 @@
 
         <section class="tab-panel" data-tab="overview" data-label="Overview">
           <button type="button" class="attention-banner" id="attention-banner" style="display:none;"></button>
-        <h3 class="section-title" id="icon-stat-title">Selected Period</h3>
+        <h3 class="section-title" id="icon-stat-title" data-help="periodCards">Selected Period</h3>
         <div class="stat-grid icon-stat-grid" id="icon-stat-row"></div>
 
-        <h3 class="section-title">Category Ratings</h3>
+        <h3 class="section-title" data-help="categoryRatings">Category Ratings</h3>
         <div class="stat-grid" id="stat-grid"></div>
 
-        <h3 class="section-title">Spread of Stars</h3>
+        <h3 class="section-title" data-help="starSpread">Spread of Stars</h3>
         <p class="trend-sub" id="star-spread-summary" style="display:none;"></p>
         <div class="chart-wrap" id="star-spread-wrap"><canvas id="star-spread-chart"></canvas></div>
         <p id="star-spread-empty" class="empty-note" style="display:none;">No ratings in this period yet.</p>
 
-        <h3 class="section-title">What Drives NPS</h3>
+        <h3 class="section-title" data-help="drivers">What Drives NPS</h3>
         <p class="trend-sub" id="drivers-summary" style="display:none;"></p>
         <div id="drivers-list"></div>
 
@@ -113,7 +113,7 @@
         </section>
 
         <section class="tab-panel" data-tab="trends" data-label="Trends">
-        <div class="compare-summary" id="trends-compare-summary" style="display:none;"></div>
+        <div class="compare-summary" id="trends-compare-summary" data-help="summaryLines" style="display:none;"></div>
         <div class="trend-controls">
           <div class="trend-unit" role="group" aria-label="Show points by">
             <span class="trend-controls-label">Show by</span>
@@ -127,35 +127,35 @@
             <div class="chip-group" id="trend-areas"></div>
           </div>
         </div>
-        <h3 class="section-title" id="trend-title"></h3>
+        <h3 class="section-title" id="trend-title" data-help="ratingTrend"></h3>
         <div class="chart-wrap" id="trend-chart-canvas-wrap"><canvas id="trend-chart"></canvas></div>
         <p id="trend-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
 
-        <h3 class="section-title">Feedback Volume</h3>
+        <h3 class="section-title" data-help="volume">Feedback Volume</h3>
         <div class="chart-wrap" id="volume-chart-wrap"><canvas id="volume-chart"></canvas></div>
         <p id="volume-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
 
-        <h3 class="section-title" id="nps-breakdown-title"></h3>
+        <h3 class="section-title" id="nps-breakdown-title" data-help="npsBreakdown"></h3>
         <div class="nps-breakdown-delta" id="nps-breakdown-delta"></div>
         <div class="chart-wrap" id="nps-breakdown-wrap">
           <div class="nps-breakdown-canvas-container"><canvas id="nps-breakdown-chart"></canvas></div>
         </div>
         <p id="nps-breakdown-empty" class="empty-note" style="display:none;">No NPS responses in this period yet.</p>
 
-        <h3 class="section-title" id="nps-trend-title"></h3>
+        <h3 class="section-title" id="nps-trend-title" data-help="npsTrend"></h3>
         <p class="trend-sub" id="nps-trend-sub" style="display:none;"></p>
         <div class="chart-wrap" id="nps-trend-canvas-wrap"><canvas id="nps-trend-chart"></canvas></div>
         <p id="nps-trend-empty" class="empty-note" style="display:none;">No NPS responses in this period yet.</p>
 
-        <h3 class="section-title">Branch Comparison</h3>
+        <h3 class="section-title" data-help="branchComparison">Branch Comparison</h3>
         <p class="trend-sub" id="branch-summary" style="display:none;"></p>
         <div class="chart-wrap"><canvas id="branch-comparison-chart"></canvas></div>
 
-        <h3 class="section-title">Room Category Performance</h3>
+        <h3 class="section-title" data-help="roomCategory">Room Category Performance</h3>
         <p class="trend-sub" id="category-summary" style="display:none;"></p>
         <div class="chart-wrap category-wrap"><canvas id="category-chart"></canvas></div>
 
-        <h3 class="section-title">Busy Times</h3>
+        <h3 class="section-title" data-help="busyTimes">Busy Times</h3>
         <p class="trend-sub" id="busy-summary"></p>
         <div class="busy-grid" id="busy-grid">
           <div class="chart-wrap" id="busy-day-wrap">
@@ -172,18 +172,19 @@
         </section>
 
         <section class="tab-panel" data-tab="guests" data-label="Guests &amp; Staff">
-        <div class="compare-summary" id="guests-compare-summary" style="display:none;"></div>
-        <h3 class="section-title" id="leaderboard-title"></h3>
+        <div class="compare-summary" id="guests-compare-summary" data-help="summaryLines" style="display:none;"></div>
+        <h3 class="section-title" id="leaderboard-title" data-help="leaderboard"></h3>
         <div id="leaderboard-list"></div>
 
-        <h3 class="section-title">How Guests Heard About Us</h3>
+        <h3 class="section-title" data-help="referral">How Guests Heard About Us</h3>
         <div id="referral-breakdown"></div>
 
-        <h3 class="section-title">How Feedback Was Collected</h3>
+        <h3 class="section-title" data-help="source">How Feedback Was Collected</h3>
         <div id="source-breakdown"></div>
         </section>
 
         <section class="tab-panel" data-tab="compare" data-label="Compare">
+          <h3 class="section-title compare-title" data-help="compare">Compare groups</h3>
           <div class="compare-controls">
             <div><label for="cmp-view">Compare by</label><select id="cmp-view"></select></div>
             <div id="cmp-range-controls">
@@ -219,16 +220,16 @@
         </section>
 
         <section class="tab-panel" data-tab="comments" data-label="Comments">
-        <h3 class="section-title bad-title" id="bad-comments-title"></h3>
+        <h3 class="section-title bad-title" id="bad-comments-title" data-help="needsAttention"></h3>
         <div id="bad-comments-list"></div>
 
-        <h3 class="section-title bad-title" id="detractor-title"></h3>
+        <h3 class="section-title bad-title" id="detractor-title" data-help="detractors"></h3>
         <div id="detractor-list"></div>
 
-        <h3 class="section-title good-title" id="good-comments-title"></h3>
+        <h3 class="section-title good-title" id="good-comments-title" data-help="bestFeedback"></h3>
         <div id="good-comments-list"></div>
 
-        <h3 class="section-title resolved-title" id="resolved-comments-title"></h3>
+        <h3 class="section-title resolved-title" id="resolved-comments-title" data-help="resolved"></h3>
         <div id="resolved-comments-list"></div>
         </section>
 
@@ -292,5 +293,6 @@
   <script src="js/dashboard-compare.js"></script>
   <script src="js/dashboard-trends.js"></script>
   <script src="js/dashboard-charts.js"></script>
+  <script src="js/dashboard-help.js"></script>
 </body>
 </html>

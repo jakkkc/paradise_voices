@@ -489,6 +489,7 @@ function printCompareReport() {
       <div class="report-section-title">${escHtml(chartTitle)}</div>
       ${chart}
     </div>
+    ${helpReportHtml(["compare"])}
   `;
   printWithPageRule("size: A4 landscape; margin: 12mm;");
 }

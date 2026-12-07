@@ -2507,3 +2507,203 @@ input[type="range"] {
     width: 120px;
   }
 }
+
+/* ---- "How is this worked out?" (dashboard-help.js) ---- */
+
+.help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1.5px solid var(--terracotta);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--terracotta-dark);
+  font: italic 700 0.85rem Georgia, serif;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  position: relative;
+}
+
+/* A bigger invisible tap area for fingers. */
+.help-btn::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.help-btn:hover,
+.help-btn[aria-expanded="true"] {
+  background: var(--terracotta);
+  color: var(--white);
+}
+
+.help-btn:focus-visible {
+  outline: 3px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+.compare-summary[data-help] {
+  position: relative;
+  padding-right: 44px;
+}
+
+.compare-summary > .help-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}
+
+.compare-title {
+  margin-top: 8px;
+}
+
+.overview-card h3 .help-btn {
+  border-color: var(--cream);
+  background: transparent;
+  color: var(--cream);
+}
+
+.help-panel {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 14px 44px 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--terracotta);
+  border-radius: 10px;
+  background: #FFFBF6;
+  color: var(--text-dark);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.help-panel p,
+.help-panel ul {
+  margin: 0 0 8px;
+  color: var(--text-dark); /* the page's grey paragraph colour is too faint here */
+}
+
+.help-panel ul {
+  padding-left: 20px;
+}
+
+.help-panel li {
+  margin-bottom: 4px;
+}
+
+.help-panel-title {
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--brown);
+}
+
+.help-how {
+  margin-bottom: 8px;
+}
+
+.help-how > ul,
+.help-how > p {
+  margin-top: 4px;
+}
+
+.help-example {
+  margin: 6px 0 10px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.help-example th,
+.help-example td {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.help-example th {
+  background: var(--cream);
+}
+
+.help-now {
+  margin: 8px 0 0 !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.help-now:empty {
+  display: none;
+}
+
+.help-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.help-close:hover {
+  background: var(--cream);
+  color: var(--text-dark);
+}
+
+@media (max-width: 600px) {
+  .help-panel {
+    margin-left: -4px;
+    margin-right: -4px;
+    padding: 14px 44px 12px 14px;
+    font-size: 0.95rem;
+  }
+
+  .help-close {
+    width: 44px;
+    height: 44px;
+    top: 2px;
+    right: 2px;
+  }
+
+  .help-example th,
+  .help-example td {
+    padding: 4px 8px;
+  }
+}
+
+#print-report .help-btn,
+#print-report .help-panel {
+  display: none;
+}
+
+#print-report .help-appendix {
+  break-before: page;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+#print-report .help-appendix-item {
+  margin-bottom: 10px;
+  break-inside: avoid;
+}
+
+#print-report .help-appendix-item p,
+#print-report .help-appendix-item ul {
+  margin: 0 0 4px;
+}
+
+@media print {
+  .help-btn,
+  .help-panel {
+    display: none !important;
+  }
+}

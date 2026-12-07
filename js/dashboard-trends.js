@@ -436,8 +436,8 @@ function renderBusyTimes(rows) {
   const days = busyGroups(rows, 7, (d) => (d.getDay() + 6) % 7);
   busyDayChartInstance = drawBusyChart("busy-day-chart", BUSY_DAYS.map((d) => d.slice(0, 3)), days, null);
 
-  // Paper entries carry the time reception typed them in, not when the guest
-  // answered, so they are left out of the hours.
+  // A paper form only has a date, so it is stored at midday on that date
+  // (sql/schema.sql); its hour means nothing, so paper is left out here.
   const timed = rows.filter((r) => r.source !== "paper");
   const hoursAll = busyGroups(timed, 24, (d) => d.getHours());
   const first = hoursAll.findIndex((h) => h.count > 0);
@@ -451,7 +451,7 @@ function renderBusyTimes(rows) {
   }
   const paper = rows.length - timed.length;
   document.getElementById("busy-hour-note").textContent = paper
-    ? `${paper} paper entr${paper === 1 ? "y is" : "ies are"} left out: their time is when reception typed them in.`
+    ? `${paper} paper entr${paper === 1 ? "y is" : "ies are"} left out: paper forms only have a date, not a time.`
     : "";
 
   const most = (list) => list.reduce((best, g, i) => (g.count > (best ? list[best.i].count : 0) ? { i } : best), null);

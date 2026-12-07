@@ -466,8 +466,8 @@ function renderAllTimeOverview(rows) {
     .join("");
 
   panel.innerHTML = `
-    <h3>All-Time Overall Experience</h3>
-    <p class="overview-desc">Combines all ${RATING_FIELDS.length} rating categories, across every submission ever received. Not affected by the filters above.</p>
+    <h3 data-help="allTime">All-Time Overall Experience</h3>
+    <p class="overview-desc">Combines all ${RATING_FIELDS.length} rating categories, across every submission ever received for the branch chosen above. Not affected by the date filter.</p>
     <div>
       <span class="overview-big">${formatAvg(overallAvg)}</span>
       <span class="overview-big-sub">/ 5 — ${rows.length} review${rows.length === 1 ? "" : "s"}</span>
@@ -1324,7 +1324,7 @@ function generateAndPrintReport() {
     <div class="report-block">
       <div class="report-section-title">What Drives NPS</div>
       <p class="compare-legend">${escHtml(document.getElementById("drivers-summary").textContent)}</p>
-      ${cloneForReport("drivers-list").replace('<details class="driver-help">', '<details class="driver-help" open>')}
+      ${cloneForReport("drivers-list")}
     </div>
 
     <div class="report-block">${cloneForReport("alltime-panel")}</div>
@@ -1391,6 +1391,11 @@ function generateAndPrintReport() {
     </div>
 
     ${reportCommentsHtml(rows, roomMap, branchMap)}
+
+    ${helpReportHtml([
+      "periodCards", "categoryRatings", "starSpread", "drivers", "allTime", "ratingTrend", "volume", "npsBreakdown", "npsTrend",
+      "busyTimes", "branchComparison", "roomCategory", "leaderboard", "referral", "source", "detractors", "needsAttention", "resolved", "bestFeedback",
+    ])}
   `;
 
   const target = document.getElementById("print-report");
