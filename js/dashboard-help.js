@@ -180,6 +180,19 @@ const HELP = {
     how: "Each row is a group, with its number of responses, Overall Avg, NPS, CSAT and each area's average (the same sums as the Overview). ▲ marks the best and ▼ the weakest value in each column. In “two date ranges” the change column is A minus B. The chart shows one measure across the groups.",
     careful: "Groups with fewer than 5 responses are greyed and never marked best or weakest.",
   },
+  themes: {
+    title: "Comment Themes",
+    scope: "period",
+    shows: "What guests write about most (hot water, wifi, noise, food…), and whether it's unhappy or happy guests saying it.",
+    from: "The written comments in the chosen branch and dates. Responses without a comment aren't counted.",
+    how: `<ul>
+      <li>Each theme has a list of keywords (English and some Swahili). A comment counts for a theme if it contains any of them; <i>“clean”</i> also finds <i>“cleaning”</i> and <i>“cleanliness”</i>. One comment can count for several themes.</li>
+      <li><b>Mentions</b>: how many comments matched. The ▲ / ▼ compares with the period just before (see Selected Period); it isn't coloured, because more mentions can be praise or complaints.</li>
+      <li><b>Unhappy · happy</b>: split by that guest's own scores, not the words. Unhappy means any area got 3★ or less or the recommend answer was 0–6 (the same rule as Needs Attention); everyone else is happy. The red part of the bar is unhappy, green is happy.</li>
+      <li>Themes are sorted by unhappy guests first. Tap a theme to read its newest ${THEME_SHOW} comments, with the matching words highlighted.</li>
+    </ul>`,
+    careful: "Keyword matching is simple: it can miss misspellings and slang, and can't tell “not clean” from “clean”. That's why happy/unhappy comes from the scores. The summary under the title says how many comments matched a theme; the keyword lists are at the top of js/dashboard-themes.js and can be extended.",
+  },
   needsAttention: {
     title: "Needs Attention",
     scope: "period",

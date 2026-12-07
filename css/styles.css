@@ -2707,3 +2707,158 @@ input[type="range"] {
     display: none !important;
   }
 }
+
+/* ---- Comment Themes (dashboard-themes.js) ---- */
+
+.theme-head,
+.theme-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.2fr) 150px 1.5fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-head {
+  padding: 0 10px 8px;
+  border-bottom: 2px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.theme-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.theme-row {
+  width: 100%;
+  padding: 12px 10px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text-dark);
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-row:hover,
+.theme-row:focus-visible,
+.theme-item.open .theme-row {
+  background: var(--cream);
+}
+
+.theme-row:disabled {
+  cursor: default;
+  color: var(--text-muted);
+  background: none;
+}
+
+.theme-name {
+  font-weight: 600;
+}
+
+.theme-name::before {
+  content: "▸ ";
+  color: var(--text-muted);
+}
+
+.theme-item.open .theme-name::before {
+  content: "▾ ";
+}
+
+.theme-row:disabled .theme-name::before {
+  content: "";
+}
+
+.theme-change {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.theme-split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-bar {
+  display: flex;
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--cream);
+  overflow: hidden;
+}
+
+.theme-bad {
+  background: #B3423A;
+}
+
+.theme-good {
+  background: #4F7A5B;
+}
+
+.theme-split-text {
+  width: 52px;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.theme-comments {
+  padding: 4px 10px 12px 28px;
+}
+
+.theme-comment {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid #4F7A5B;
+  border-radius: 6px;
+  background: #F7FAF7;
+  font-size: 0.9rem;
+}
+
+.theme-comment.unhappy {
+  border-left-color: #B3423A;
+  background: #FBF4F3;
+}
+
+.theme-comment mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #F6E3A6;
+  color: inherit;
+}
+
+.theme-comment-meta {
+  margin-bottom: 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.theme-more {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .theme-head {
+    display: none;
+  }
+
+  .theme-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+  }
+
+  .theme-split {
+    grid-column: 1 / -1;
+  }
+
+  .theme-comments {
+    padding-left: 10px;
+  }
+}

@@ -370,6 +370,7 @@ function renderDashboard() {
   renderCategoryChart(period);
   renderLeaderboard(period);
   renderCommentGroups(period);
+  renderCommentThemes(period); // dashboard-themes.js
   renderCompareSummaries(period); // dashboard-compare.js
   renderCompare();
 }
@@ -1386,6 +1387,12 @@ function generateAndPrintReport() {
     </div>
 
     <div class="report-block">
+      <div class="report-section-title">Comment Themes</div>
+      <p class="compare-legend">${escHtml(document.getElementById("themes-summary").textContent)}</p>
+      ${cloneForReport("themes-list")}
+    </div>
+
+    <div class="report-block">
       <div class="report-section-title">Detractors — Needs Follow-up (${detractors.length})</div>
       ${detractorHtml}
     </div>
@@ -1394,7 +1401,7 @@ function generateAndPrintReport() {
 
     ${helpReportHtml([
       "periodCards", "categoryRatings", "starSpread", "drivers", "allTime", "ratingTrend", "volume", "npsBreakdown", "npsTrend",
-      "busyTimes", "branchComparison", "roomCategory", "leaderboard", "referral", "source", "detractors", "needsAttention", "resolved", "bestFeedback",
+      "busyTimes", "branchComparison", "roomCategory", "leaderboard", "referral", "source", "themes", "detractors", "needsAttention", "resolved", "bestFeedback",
     ])}
   `;
 
