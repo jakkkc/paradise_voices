@@ -170,6 +170,7 @@ function trendDataset(series, buckets, unit) {
     label: series.label,
     data: buckets.map((b) => (byKey[b.key] ? series.valueOf(byKey[b.key]) : null)),
     counts: buckets.map((b) => (byKey[b.key] ? byKey[b.key].length : 0)),
+    rowsAt: buckets.map((b) => byKey[b.key] || []), // for the hover card
     // The real dates of the previous period, for the tooltip.
     realDates: series.dashed
       ? buckets.map((b) => {
@@ -230,6 +231,53 @@ function trendTooltipWhen(ds, i) {
   return ds.realDates && ds.realDates[i] ? `, from ${ds.realDates[i]}` : "";
 }
 
+// Each solid line with the dashed "previous" line drawn just after it.
+function trendPairs(datasets) {
+  const pairs = [];
+  datasets.forEach((ds, i) => {
+    if (ds.dashed) return;
+    const next = datasets[i + 1];
+    pairs.push({ now: ds, before: next && next.dashed ? next : null });
+  });
+  return pairs;
+}
+
+// The hover card for one point of the Rating or NPS trend.
+function trendTip(points, chart, nps) {
+  const i = points[0].dataIndex;
+  const datasets = chart.data.datasets;
+  const fmt = (v) => (nps ? String(Math.round(v)) : `${fmt1(v)} / 5`);
+  const rows = datasets
+    .filter((ds) => ds.data[i] !== null)
+    .map((ds) => ({ label: ds.realDates && ds.realDates[i] ? `${ds.label} (from ${ds.realDates[i]})` : ds.label === "All" ? (nps ? "NPS" : "Average") : ds.label, value: fmt(ds.data[i]), color: ds.borderColor, hollow: ds.dashed }));
+  const pairs = trendPairs(datasets);
+  const solid = pairs.map((p) => p.now);
+  const notes = [];
+  // One line on its own: say how many responses, and for NPS the groups.
+  if (solid.length === 1) {
+    const at = solid[0].rowsAt[i];
+    if (nps && at.length) {
+      const { promoters, passives, detractors } = classifyNps(at);
+      rows.push(
+        { label: "Promoters", value: promoters.length, color: TIP_GOOD },
+        { label: "Passives", value: passives.length, color: TIP_MID },
+        { label: "Detractors", value: detractors.length, color: TIP_LOW }
+      );
+    }
+    notes.push(at.length ? `From ${tipPlural(at.length, "response")}.` : "No responses here.");
+  } else {
+    notes.push(solid.map((ds) => `${ds.label}: ${tipPlural(ds.counts[i], "response")}`).join(", ") + ".");
+  }
+  pairs
+    .filter((p) => p.before)
+    .forEach((p) => {
+      const ch = tipChange(p.now.data[i], p.before.data[i], "the same point before", nps ? 0 : 1, nps ? " points" : "");
+      if (ch) notes.push(pairs.length > 1 && solid.length > 1 ? `${p.now.label}: ${ch.charAt(0).toLowerCase()}${ch.slice(1)}` : ch);
+    });
+  if (nps && solid.length === 1 && solid[0].data[i] !== null) notes.push(`${npsBand(solid[0].data[i])[0].toUpperCase()}${npsBand(solid[0].data[i]).slice(1)}.`);
+  return { title: chart.data.labels[i], rows, note: notes.join(" ") };
+}
+
 function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, areas, range, previousChart }) {
   if (previousChart) previousChart.destroy();
   trendShowChart(wrapId, emptyId, rows.length > 0);
@@ -250,16 +298,7 @@ function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, a
       scales: { y: trendYScale(datasets, range), x: { ticks: { autoSkip: true, maxRotation: 0 } } },
       plugins: {
         legend: { display: datasets.length > 1, position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => {
-              if (ctx.raw === null) return null;
-              const ds = ctx.dataset;
-              const n = ds.counts[ctx.dataIndex];
-              return `${ds.label}: ${Number(ctx.raw).toFixed(range.hi === 5 ? 1 : 0)} (${n} response${n === 1 ? "" : "s"}${trendTooltipWhen(ds, ctx.dataIndex)})`;
-            },
-          },
-        },
+        tooltip: chartTip((points, chart) => trendTip(points, chart, range.hi !== 5)),
       },
     },
   });
@@ -307,6 +346,7 @@ function renderVolumeChart(rows) {
       label: ds.label,
       data: ds.data.map((v) => v || 0),
       realDates: ds.realDates,
+      dashed: ds.dashed,
       backgroundColor: s.dashed ? s.color + "66" : s.color,
       borderColor: s.color,
       borderWidth: s.dashed ? 1.5 : 0,
@@ -327,11 +367,27 @@ function renderVolumeChart(rows) {
       },
       plugins: {
         legend: { display: datasets.length > 1, position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${ctx.raw} response${ctx.raw === 1 ? "" : "s"}${trendTooltipWhen(ctx.dataset, ctx.dataIndex)}`,
-          },
-        },
+        tooltip: chartTip((points, chart) => {
+          const i = points[0].dataIndex;
+          const ds = chart.data.datasets;
+          const notes = trendPairs(ds)
+            .filter((p) => p.before)
+            .map((p) => {
+              const d = p.now.data[i] - p.before.data[i];
+              const who = ds.length > 2 ? `${p.now.label}: ` : "";
+              return who + (d === 0 ? "the same as the same point before." : `${Math.abs(d)} ${d > 0 ? "more" : "fewer"} than the same point before.`);
+            });
+          return {
+            title: chart.data.labels[i],
+            rows: ds.map((d) => ({
+              label: d.realDates && d.realDates[i] ? `${d.label} (from ${d.realDates[i]})` : d.label === "All" ? "Responses" : d.label,
+              value: d.data[i],
+              color: d.borderColor,
+              hollow: d.dashed,
+            })),
+            note: notes.map((n) => n.charAt(0).toUpperCase() + n.slice(1)).join(" "),
+          };
+        }),
       },
     },
   });
@@ -382,7 +438,7 @@ function busyGroups(rows, count, keyOf) {
   return groups.map((rs) => ({ count: rs.length, avg: rs.length >= CMP_MIN ? pooledAverage(rs) : null }));
 }
 
-function drawBusyChart(canvasId, labels, groups, previousChart) {
+function drawBusyChart(canvasId, labels, groups, previousChart, titles = labels) {
   if (previousChart) previousChart.destroy();
   const line = { data: groups.map((g) => (g.avg === null ? null : Math.round(g.avg * 10) / 10)) };
   return new Chart(document.getElementById(canvasId).getContext("2d"), {
@@ -405,16 +461,20 @@ function drawBusyChart(canvasId, labels, groups, previousChart) {
       },
       plugins: {
         legend: { position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
-        tooltip: {
-          callbacks: {
-            label: (ctx) =>
-              ctx.dataset.type === "bar"
-                ? `Responses: ${ctx.raw}`
-                : ctx.raw === null
-                ? `Avg rating: too few responses`
-                : `Avg rating: ${Number(ctx.raw).toFixed(1)}`,
-          },
-        },
+        tooltip: chartTip((points) => {
+          const i = points[0].dataIndex;
+          const g = groups[i];
+          const total = groups.reduce((a, x) => a + x.count, 0);
+          return {
+            title: titles[i],
+            rows: [
+              { label: "Responses", value: g.count, color: "#D68A52" },
+              { label: "Share of all", value: tipPct(g.count, total) + "%" },
+              ...(g.avg !== null ? [{ label: "Average rating", value: tipStars(g.avg), color: BRAND_COLORS.hpt }] : []),
+            ],
+            note: g.count && g.avg === null ? `Too few to show a rating (needs ${CMP_MIN}).` : "",
+          };
+        }),
       },
     },
   });
@@ -434,7 +494,7 @@ function renderBusyTimes(rows) {
   if (!rows.length) return;
 
   const days = busyGroups(rows, 7, (d) => (d.getDay() + 6) % 7);
-  busyDayChartInstance = drawBusyChart("busy-day-chart", BUSY_DAYS.map((d) => d.slice(0, 3)), days, null);
+  busyDayChartInstance = drawBusyChart("busy-day-chart", BUSY_DAYS.map((d) => d.slice(0, 3)), days, null, BUSY_DAYS);
 
   // A paper form only has a date, so it is stored at midday on that date
   // (sql/schema.sql); its hour means nothing, so paper is left out here.
@@ -447,7 +507,7 @@ function renderBusyTimes(rows) {
   hourWrap.style.display = first === -1 ? "none" : "";
   if (first !== -1) {
     const hours = hoursAll.slice(first, last + 1);
-    busyHourChartInstance = drawBusyChart("busy-hour-chart", hours.map((_, i) => hourLabel(first + i)), hours, null);
+    busyHourChartInstance = drawBusyChart("busy-hour-chart", hours.map((_, i) => hourLabel(first + i)), hours, null, hours.map((_, i) => `${hourLabel(first + i)} to ${String(first + i).padStart(2, "0")}:59 (tablet and QR)`));
   }
   const paper = rows.length - timed.length;
   document.getElementById("busy-hour-note").textContent = paper

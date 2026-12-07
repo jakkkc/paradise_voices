@@ -89,6 +89,7 @@ function themeChange(now, before) {
 const themeOpen = new Set();
 
 function renderCommentThemes(rows) {
+  hideTip(); // its rows are about to be redrawn
   const box = document.getElementById("themes-list");
   const withComments = rows.filter((r) => r.comment);
   const { counts, matched } = countThemes(withComments);
@@ -133,10 +134,10 @@ function renderCommentThemes(rows) {
           const latest = [...counts[t.theme.key].rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, THEME_SHOW);
           return `
         <div class="theme-item${open ? " open" : ""}" data-theme="${t.theme.key}">
-          <button type="button" class="theme-row" aria-expanded="${open}" ${t.n ? "" : "disabled"}>
+          <button type="button" class="theme-row" aria-expanded="${open}" ${t.n ? "" : "disabled"}${tipAttr(TIPS.theme(t, THEME_SHOW))}>
             <span class="theme-name">${escHtml(t.theme.label)}</span>
             <span class="theme-count"><b>${t.n}</b> ${themeChange(t.n, t.before)}</span>
-            <span class="theme-split" title="${t.unhappy} unhappy, ${happy} happy">
+            <span class="theme-split">
               <span class="theme-bar"><span class="theme-bad" style="width:${(t.unhappy / max) * 100}%"></span><span class="theme-good" style="width:${(happy / max) * 100}%"></span></span>
               <span class="theme-split-text">${t.unhappy} · ${happy}</span>
             </span>

@@ -354,6 +354,17 @@ function renderCompareGroups(view) {
     ],
     scale: measure.scale,
     legend: false,
+    tip: ([p]) => {
+      const g = charted[p.dataIndex];
+      return {
+        title: g.label,
+        rows: [
+          { label: measure.label, value: cmpFormat(measure, g.stats[measure.key]), color: BRAND_COLORS.hpc },
+          { label: "Responses", value: g.stats.n },
+        ],
+        note: g.stats.n < CMP_MIN ? `Fewer than ${CMP_MIN} responses, so this isn't ranked.` : "",
+      };
+    },
   });
 }
 
@@ -424,10 +435,24 @@ function renderCompareRanges() {
     ],
     scale: { min: 0, max: 5 },
     legend: true,
+    index: true,
+    tip: ([p]) => {
+      const m = rated[p.dataIndex];
+      const va = a.stats[m.key];
+      const vb = b.stats[m.key];
+      return {
+        title: m.label,
+        rows: [
+          { label: `A: ${a.name}`, value: cmpFormat(m, va), color: BRAND_COLORS.hpc },
+          { label: `B: ${b.name}`, value: cmpFormat(m, vb), color: BRAND_COLORS.hpt },
+        ],
+        note: va === null || vb === null ? "One of the periods has no ratings here." : tipChange(va, vb, "B").replace(/^The same as B\./, "A and B are the same.").replace(/^(\S+) (higher|lower) than B/, "A is $1 $2 than B"),
+      };
+    },
   });
 }
 
-function cmpDrawChart({ labels, datasets, scale, legend }) {
+function cmpDrawChart({ labels, datasets, scale, legend, tip, index }) {
   cmpEl("cmp-chart-wrap").style.display = "";
   if (cmpChartInstance) cmpChartInstance.destroy();
   cmpChartInstance = new Chart(cmpEl("cmp-chart").getContext("2d"), {
@@ -436,7 +461,8 @@ function cmpDrawChart({ labels, datasets, scale, legend }) {
     options: {
       responsive: true,
       scales: { y: scale ? { min: scale.min, max: scale.max } : { beginAtZero: true, ticks: { precision: 0 } } },
-      plugins: { legend: { display: legend, position: "bottom" } },
+      ...(index ? { interaction: { mode: "index", intersect: false } } : {}),
+      plugins: { legend: { display: legend, position: "bottom" }, tooltip: chartTip(tip) },
     },
   });
 }

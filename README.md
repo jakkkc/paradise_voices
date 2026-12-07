@@ -25,6 +25,7 @@ js/dashboard-qr.js               QR code sheet (A6, four per A4)
 js/dashboard-compare.js          Analytics "Compare" tab and comparison lines
 js/dashboard-trends.js           Trend charts: day/week/month, previous period, per branch
 js/dashboard-charts.js           Branch/room bars, NPS donut, spread of stars, NPS drivers, channels
+js/dashboard-tips.js             Hover cards on charts, cards and rows (what each card says is in TIPS)
 js/dashboard-themes.js           Comment Themes: keyword groups of comments (keyword lists at the top)
 js/dashboard-help.js             "How is this worked out?" explanations (the i buttons)
 js/dashboard-nav.js              Management top bar, tabs, refresh, needs-attention count

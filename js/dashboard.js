@@ -369,6 +369,7 @@ function renderDashboard() {
   renderBranchComparisonChart();
   renderCategoryChart(period);
   renderLeaderboard(period);
+  hideTip(); // dashboard-tips.js: a card for something just redrawn
   renderCommentGroups(period);
   renderCommentThemes(period); // dashboard-themes.js
   renderCompareSummaries(period); // dashboard-compare.js
@@ -384,17 +385,17 @@ function renderIconStatRow(rows) {
   const overallAvg = pooledAverage(rows);
 
   const cards = [
-    { icon: ICONS.chat, value: rows.length, label: "Total Feedback", go: "period", of: (r) => r.length, dp: 0 },
-    { icon: ICONS.star, value: formatAvg(overallAvg), label: "Overall Avg", go: "period", of: pooledAverage, dp: 1 },
-    { icon: ICONS.thumbsUp, value: nps ? nps.score : "–", label: `NPS (${nps ? nps.count : 0} resp.)`, go: "lowest", of: (r) => computeNps(r)?.score ?? null, dp: 0 },
-    { icon: ICONS.smiley, value: csat ? csat.pct + "%" : "–", label: `CSAT (${csat ? csat.count : 0} ratings)`, go: "lowest", of: (r) => computeCsat(r)?.pct ?? null, dp: 1 },
-    { icon: ICONS.users, value: repeatCount, label: "Repeat Guests", of: (r) => r.filter((x) => x.referral_source === "repeat_guest").length, dp: 0 },
+    { icon: ICONS.chat, value: rows.length, label: "Total Feedback", go: "period", tip: TIPS.total(rows, previous), of: (r) => r.length, dp: 0 },
+    { icon: ICONS.star, value: formatAvg(overallAvg), label: "Overall Avg", go: "period", tip: TIPS.overall(rows, previous), of: pooledAverage, dp: 1 },
+    { icon: ICONS.thumbsUp, value: nps ? nps.score : "–", label: `NPS (${nps ? nps.count : 0} resp.)`, go: "lowest", tip: TIPS.nps(rows, previous), of: (r) => computeNps(r)?.score ?? null, dp: 0 },
+    { icon: ICONS.smiley, value: csat ? csat.pct + "%" : "–", label: `CSAT (${csat ? csat.count : 0} ratings)`, go: "lowest", tip: TIPS.csat(rows, previous), of: (r) => computeCsat(r)?.pct ?? null, dp: 1 },
+    { icon: ICONS.users, value: repeatCount, label: "Repeat Guests", tip: TIPS.repeat(rows, previous), of: (r) => r.filter((x) => x.referral_source === "repeat_guest").length, dp: 0 },
   ];
 
   container.innerHTML = cards
     .map(
       (c) => `
-      <div class="icon-stat-card"${c.go ? ` data-go="${c.go}" role="button" tabindex="0"` : ""}>
+      <div class="icon-stat-card"${c.go ? ` data-go="${c.go}" role="button" tabindex="0"` : ' tabindex="0"'}${tipAttr(c.tip)}>
         ${c.icon}
         <div class="icon-stat-value">${c.value}</div>
         <div class="icon-stat-label">${c.label}</div>
@@ -415,6 +416,7 @@ function renderStatGrid(rows) {
     card.className = "stat-card";
     card.innerHTML = `<div class="stat-value">${formatAvg(average(rows, f.key))}</div><div class="stat-label">${f.label}</div>${deltaHtml(rows, previous, (r) => average(r, f.key), 1)}`;
     card.dataset.go = "field";
+    card.dataset.tip = JSON.stringify(TIPS.area(rows, previous, f));
     card.dataset.value = f.key;
     card.tabIndex = 0;
     card.setAttribute("role", "button");
@@ -603,7 +605,7 @@ function renderLeaderboard(rows) {
     .slice(0, 10)
     .map(
       (entry, idx) => `
-      <div class="leaderboard-row"${entry.known ? ` data-go="staff" data-value="${escHtml(entry.name)}" role="button" tabindex="0"` : ""}>
+      <div class="leaderboard-row"${entry.known ? ` data-go="staff" data-value="${escHtml(entry.name)}" role="button"` : ""} tabindex="0"${tipAttr(TIPS.staff(entry, idx + 1))}>
         <span class="leaderboard-rank">${medals[idx] || idx + 1}</span>
         <span class="leaderboard-name">${escHtml(entry.name)} <span class="leaderboard-dept">(${escHtml(entry.department)})</span></span>
         <span class="leaderboard-mentions">${entry.mentions} mention${entry.mentions === 1 ? "" : "s"}</span>

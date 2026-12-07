@@ -158,7 +158,11 @@ function renderBranchComparisonChart() {
       plugins: {
         legend: { position: "bottom" },
         valueLabels: { format: (v) => fmt1(v) },
-        tooltip: { callbacks: { label: (ctx) => (ctx.raw === null ? `${ctx.dataset.label}: no ratings` : `${ctx.dataset.label}: ${fmt1(ctx.raw)}`) } },
+        tooltip: chartTip(([p]) => {
+          const g = groups[p.datasetIndex];
+          const f = RATING_FIELDS[p.dataIndex];
+          return TIPS.place(`${g.branch.name || g.branch.code} · ${tipPlural(g.rows.length, "response")}`, g.rows, f.key, datasets[p.datasetIndex].backgroundColor, `${TAP} to read its ${f.label} feedback, lowest first.`);
+        }),
       },
       onHover: pointerCursor,
       onClick: (evt, els) => {
@@ -182,7 +186,7 @@ function renderCategoryChart(rows) {
 
   // Weakest first; groups too small to trust go last.
   const cats = Object.entries(byCategory)
-    .map(([name, rs]) => ({ name, n: rs.length, avg: pooledAverage(rs), few: rs.length < CMP_MIN }))
+    .map(([name, rs]) => ({ name, rows: rs, n: rs.length, avg: pooledAverage(rs), few: rs.length < CMP_MIN }))
     .filter((c) => c.avg !== null)
     .sort((a, b) => a.few - b.few || a.avg - b.avg);
 
@@ -225,7 +229,12 @@ function renderCategoryChart(rows) {
       plugins: {
         legend: { display: false },
         valueLabels: { format: (v, di, i) => fmt1(v) + (cats[i].few ? " (few)" : "") },
-        tooltip: { callbacks: { label: (ctx) => `Average ${fmt1(ctx.raw)} from ${cats[ctx.dataIndex].n} responses` } },
+        tooltip: chartTip(([p]) => {
+          const cat = cats[p.dataIndex];
+          const tip = TIPS.place(`${cat.name} · ${tipPlural(cat.n, "response")}`, cat.rows, null, null, cat.name === "Unknown" ? "" : `${TAP} to read its feedback, lowest first.`);
+          tip.rows.unshift({ label: "Average of every star", value: tipStars(cat.avg), color: datasets[0].backgroundColor[p.dataIndex] });
+          return tip;
+        }),
       },
       onHover: pointerCursor,
       onClick: (evt, els) => {
@@ -276,11 +285,17 @@ function renderNpsBreakdownChart(rows) {
       plugins: {
         legend: { position: "right" },
         centreText: { lines: [String(nps.score), `NPS · ${npsBand(nps.score)}`] },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.label}: ${Math.round((ctx.raw / answered.length) * 100)}%`,
-          },
-        },
+        tooltip: chartTip(([p]) => {
+          const g = NPS_GROUPS[groups[p.dataIndex]];
+          return {
+            title: g.label,
+            rows: [
+              { label: "Guests", value: p.raw, color: g.color },
+              { label: "Share of answers", value: tipPct(p.raw, answered.length) + "%" },
+            ],
+            note: tipSentences(g.note, `NPS ${nps.score}: ${npsBand(nps.score)}.`, p.raw && `${TAP} to read them.`),
+          };
+        }),
       },
       onHover: pointerCursor,
       onClick: (evt, els) => {
@@ -350,11 +365,18 @@ function renderStarSpread(rows) {
       plugins: {
         legend: { position: "bottom", labels: { boxWidth: 12 } },
         valueLabels: { inside: true, minValue: 8, format: (v) => Math.round(v) + "%" },
-        tooltip: {
-          callbacks: {
-            label: (ctx) => `${ctx.dataset.label}: ${areas[ctx.dataIndex].counts[ctx.datasetIndex]} of ${areas[ctx.dataIndex].total} (${Math.round(ctx.raw)}%)`,
-          },
-        },
+        tooltip: chartTip(([p]) => {
+          const a = areas[p.dataIndex];
+          const n = a.counts[p.datasetIndex];
+          return {
+            title: `${a.field.label}: ${p.datasetIndex + 1}★`,
+            rows: [
+              { label: "Ratings", value: n, color: STAR_COLORS[p.datasetIndex] },
+              { label: "Share", value: tipPct(n, a.total) + "%" },
+            ],
+            note: tipSentences(`Out of ${tipPlural(a.total, "rating")} for ${a.field.label}.`, n && `${TAP} to read them.`),
+          };
+        }),
       },
       onHover: pointerCursor,
       onClick: (evt, els) => {
@@ -473,15 +495,15 @@ function renderDrivers(rows) {
         ? `Guests who rate ${d.field.label} high usually recommend you, and it already scores ${fmt1(d.avg)}.`
         : "";
     return `
-      <div class="driver-row" data-fb='${escHtml(JSON.stringify({ "fb-field": d.field.key, "fb-sort": "lowest" }))}' role="button" tabindex="0"
+      <div class="driver-row"${tipAttr(TIPS.driver(d, drivers.length))} data-fb='${escHtml(JSON.stringify({ "fb-field": d.field.key, "fb-sort": "lowest" }))}' role="button" tabindex="0"
         aria-label="${escHtml(`${d.field.label}: ${strength.label}, scores ${fmt1(d.avg)}, ${tag.label}`)}">
         <span class="driver-name">${escHtml(d.field.label)}</span>
         <span class="driver-link">
-          <span class="driver-track" title="Link with recommending: ${d.r.toFixed(2)} (1 = moves exactly together)"><span class="driver-fill ${strength.cls}" style="width:${width}%"></span></span>
+          <span class="driver-track"><span class="driver-fill ${strength.cls}" style="width:${width}%"></span></span>
           <span class="driver-strength">${strength.label}</span>
         </span>
         <span class="driver-avg">${fmt1(d.avg)}★</span>
-        <span class="driver-tag ${d.tag}" title="${escHtml(tag.help)}">${tag.label}</span>
+        <span class="driver-tag ${d.tag}">${tag.label}</span>
         ${why ? `<span class="driver-why">${escHtml(why)}</span>` : ""}
       </div>`;
   };
@@ -525,7 +547,7 @@ function renderChannelRows(containerId, groups, total, clickKey) {
       const pct = Math.round((s.rows.length / total) * 100);
       const click = clickKey && s.rows.length ? ` data-fb='${escHtml(JSON.stringify({ [clickKey]: s.key }))}' role="button" tabindex="0"` : "";
       return `
-      <div class="referral-bar-row channel-row${click ? " clickable" : ""}"${click}>
+      <div class="referral-bar-row channel-row${click ? " clickable" : ""}"${click}${tipAttr(TIPS.channel(s, total, !!click))}${click ? "" : ' tabindex="0"'}>
         <div class="referral-bar-name">${escHtml(s.label)}<span class="channel-stat">${escHtml(s.stat.text)}${
         s === lowest ? ' <span class="channel-low">▼ lowest</span>' : ""
       }</span></div>

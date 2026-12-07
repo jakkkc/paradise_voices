@@ -292,6 +292,7 @@ function openHelp(target, btn) {
     <button type="button" class="help-close" aria-label="Close explanation">✕</button>
     <div class="help-panel-title">How “${h.title}” is worked out</div>
     ${helpBodyHtml(h)}
+    <p class="help-hover">${TAP === "Tap" ? "Tap" : "Hover over"} any bar, point, card or row for its exact numbers.</p>
     <p class="help-now"></p>`;
   panel.querySelector(".help-now").textContent = helpNowLine(h.scope);
   panel.querySelector(".help-close").addEventListener("click", () => {
