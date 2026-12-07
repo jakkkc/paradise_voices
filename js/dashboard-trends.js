@@ -152,10 +152,40 @@ function trendDataset(series, buckets, unit, valueOf) {
     tension: 0.35,
     pointRadius: many ? 2 : series.dashed ? 3 : 4,
     spanGaps: true,
+    clip: false, // points at the edge are drawn whole
   };
 }
 
-function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, yScale, previousChart }) {
+// A y-axis fitted to the lines so they sit in the middle of the chart, not
+// squashed against the top. The scale's own limits (1-5 stars, -100 to 100
+// NPS) are the only numbers labelled; the axis may run a little past them so
+// a line at the limit isn't cut off.
+function trendYScale(datasets, { lo, hi, minSpan }) {
+  const vals = datasets.flatMap((d) => d.data).filter((v) => v !== null);
+  if (!vals.length) return { min: lo, max: hi };
+  const dMin = Math.min(...vals);
+  const dMax = Math.max(...vals);
+  const span = Math.max(dMax - dMin, minSpan);
+  const mid = (dMin + dMax) / 2;
+  // The lines take up about the middle half of the chart. Near a limit the
+  // axis runs past it a little (unlabelled) so the lines stay off the edge.
+  const over = Math.min(span * 0.4, (hi - lo) * 0.1);
+  const min = Math.max(lo - over, mid - span);
+  const max = Math.min(hi + over, mid + span);
+
+  const range = max - min;
+  const step = hi === 5 ? (range <= 1.5 ? 0.25 : range <= 3 ? 0.5 : 1) : range <= 60 ? 10 : range <= 120 ? 20 : 50;
+  return {
+    min,
+    max,
+    ticks: { stepSize: step },
+    afterBuildTicks: (axis) => {
+      axis.ticks = axis.ticks.filter((t) => t.value >= lo && t.value <= hi && Math.abs(t.value / step - Math.round(t.value / step)) < 1e-6);
+    },
+  };
+}
+
+function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, range, previousChart }) {
   if (previousChart) previousChart.destroy();
   const wrap = document.getElementById(wrapId);
   const empty = document.getElementById(emptyId);
@@ -177,8 +207,9 @@ function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, y
     data: { labels: buckets.map((b) => b.label), datasets },
     options: {
       responsive: true,
+      layout: { padding: { top: 8 } },
       interaction: { mode: "index", intersect: false },
-      scales: { y: yScale, x: { ticks: { autoSkip: true, maxRotation: 0 } } },
+      scales: { y: trendYScale(datasets, range), x: { ticks: { autoSkip: true, maxRotation: 0 } } },
       plugins: {
         legend: { display: datasets.length > 1, position: "bottom", labels: { usePointStyle: true, boxHeight: 8 } },
         tooltip: {
@@ -188,7 +219,7 @@ function drawTrendChart({ canvasId, wrapId, emptyId, rows, mainColor, valueOf, y
               const ds = ctx.dataset;
               const n = ds.counts[ctx.dataIndex];
               const when = ds.realDates && ds.realDates[ctx.dataIndex] ? `, from ${ds.realDates[ctx.dataIndex]}` : "";
-              return `${ds.label}: ${Number(ctx.raw).toFixed(yScale.max === 5 ? 1 : 0)} (${n} response${n === 1 ? "" : "s"}${when})`;
+              return `${ds.label}: ${Number(ctx.raw).toFixed(range.hi === 5 ? 1 : 0)} (${n} response${n === 1 ? "" : "s"}${when})`;
             },
           },
         },
@@ -208,7 +239,7 @@ function renderTrendChart(rows) {
     rows,
     mainColor: BRAND_COLORS.hpc,
     valueOf: pooledAverage,
-    yScale: { min: 0, max: 5 },
+    range: { lo: 1, hi: 5, minSpan: 1 },
     previousChart: trendChartInstance,
   });
 }
@@ -226,7 +257,7 @@ function renderNpsTrendChart(rows) {
       const nps = computeNps(rs);
       return nps ? nps.score : null;
     },
-    yScale: { min: -100, max: 100 },
+    range: { lo: -100, hi: 100, minSpan: 40 },
     previousChart: npsTrendChartInstance,
   });
 }
