@@ -357,6 +357,8 @@ function renderDashboard() {
 
   renderIconStatRow(period);
   renderStatGrid(period);
+  renderStarSpread(period); // dashboard-charts.js
+  renderDrivers(period);
   renderAllTimeOverview(allTime);
   renderTrendChart(period);
   renderNpsBreakdownChart(period);
@@ -483,99 +485,15 @@ function renderAllTimeOverview(rows) {
   `;
 }
 
-function renderReferralBreakdown(rows) {
-  const container = document.getElementById("referral-breakdown");
-  container.innerHTML = "";
-
-  if (rows.length === 0) {
-    container.innerHTML = '<p class="empty-note">No responses in this period.</p>';
-    return;
-  }
-
-  computeReferralBreakdown(rows).forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "referral-bar-row";
-    row.innerHTML = `
-      <div class="referral-bar-name">${item.key}</div>
-      <div class="referral-bar-track"><div class="referral-bar-fill" style="width:${item.pct}%"></div></div>
-      <div class="referral-bar-pct">${item.count}</div>
-    `;
-    container.appendChild(row);
-  });
-}
-
 // ---------- Charts ----------
 
-function renderBranchComparisonChart() {
-  const rows = dateOnlyFilteredRows();
-  const hpc = mgmtState.branches.find((b) => b.code === "HPC");
-  const hpt = mgmtState.branches.find((b) => b.code === "HPT");
-  const hpcRows = hpc ? rows.filter((r) => r.branch_id === hpc.id) : [];
-  const hptRows = hpt ? rows.filter((r) => r.branch_id === hpt.id) : [];
-
-  const labels = RATING_FIELDS.map((f) => f.label);
-  const hpcData = RATING_FIELDS.map((f) => average(hpcRows, f.key) || 0);
-  const hptData = RATING_FIELDS.map((f) => average(hptRows, f.key) || 0);
-
-  if (branchChartInstance) branchChartInstance.destroy();
-
-  const ctx = document.getElementById("branch-comparison-chart").getContext("2d");
-  branchChartInstance = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        { label: `HPC (${hpcRows.length})`, data: hpcData, backgroundColor: BRAND_COLORS.hpc, borderRadius: 4 },
-        { label: `HPT (${hptRows.length})`, data: hptData, backgroundColor: BRAND_COLORS.hpt, borderRadius: 4 },
-      ],
-    },
-    options: {
-      responsive: true,
-      scales: { y: { beginAtZero: true, max: 5 } },
-      plugins: { legend: { position: "bottom" } },
-    },
-  });
-}
+// renderReferralBreakdown, renderBranchComparisonChart, renderCategoryChart and
+// renderNpsBreakdownChart are in dashboard-charts.js.
 
 function compositeScore(row) {
   const vals = RATING_FIELDS.map((f) => row[f.key]).filter((v) => v !== null && v !== undefined);
   if (vals.length === 0) return null;
   return vals.reduce((a, b) => a + b, 0) / vals.length;
-}
-
-function renderCategoryChart(rows) {
-  const { roomCatMap, catNameMap } = roomCategoryMaps();
-
-  const byCategory = {};
-  rows.forEach((r) => {
-    const catId = roomCatMap[r.room_id];
-    const catName = catNameMap[catId] || "Unknown";
-    if (!byCategory[catName]) byCategory[catName] = [];
-    byCategory[catName].push(r);
-  });
-
-  const names = Object.keys(byCategory);
-  const labels = names.map((n) => `${n} (${byCategory[n].length})`);
-  const data = names.map((n) => {
-    const scores = byCategory[n].map(compositeScore).filter((v) => v !== null);
-    return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-  });
-
-  if (categoryChartInstance) categoryChartInstance.destroy();
-
-  const ctx = document.getElementById("category-chart").getContext("2d");
-  categoryChartInstance = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [{ label: "Avg Score", data, backgroundColor: BRAND_COLORS.hpc, borderRadius: 4 }],
-    },
-    options: {
-      responsive: true,
-      scales: { y: { beginAtZero: true, max: 5 } },
-      plugins: { legend: { display: false } },
-    },
-  });
 }
 
 // renderTrendChart() and renderNpsTrendChart() are in dashboard-trends.js.
@@ -588,45 +506,6 @@ function classifyNps(rows) {
   const passives = answered.filter((r) => r.nps >= 7 && r.nps <= 8);
   const detractors = answered.filter((r) => r.nps <= 6);
   return { answered, promoters, passives, detractors };
-}
-
-function renderNpsBreakdownChart(rows) {
-  document.getElementById("nps-breakdown-title").innerHTML = `${ICONS.thumbsUp} NPS Breakdown`;
-
-  const { answered, promoters, passives, detractors } = classifyNps(rows);
-
-  if (npsBreakdownChartInstance) npsBreakdownChartInstance.destroy();
-
-  const wrap = document.getElementById("nps-breakdown-wrap");
-  const emptyEl = document.getElementById("nps-breakdown-empty");
-
-  if (answered.length === 0) {
-    wrap.style.display = "none";
-    emptyEl.style.display = "block";
-    return;
-  }
-  wrap.style.display = "block";
-  emptyEl.style.display = "none";
-
-  const ctx = document.getElementById("nps-breakdown-chart").getContext("2d");
-  npsBreakdownChartInstance = new Chart(ctx, {
-    type: "doughnut",
-    data: {
-      labels: [`Promoters (${promoters.length})`, `Passives (${passives.length})`, `Detractors (${detractors.length})`],
-      datasets: [
-        {
-          data: [promoters.length, passives.length, detractors.length],
-          backgroundColor: ["#4F7A5B", "#D9A44E", "#B3423A"],
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: "right" } },
-    },
-  });
 }
 
 function renderDetractorList(rows) {
@@ -1436,6 +1315,18 @@ function generateAndPrintReport() {
       ${cloneForReport("stat-grid")}
     </div>
 
+    <div class="report-block">
+      <div class="report-section-title">Spread of Stars</div>
+      <p class="compare-legend">${escHtml(document.getElementById("star-spread-summary").textContent)}</p>
+      ${reportChartHtml(starSpreadChartInstance, "star-spread-wrap", noData)}
+    </div>
+
+    <div class="report-block">
+      <div class="report-section-title">What Drives NPS</div>
+      <p class="compare-legend">${escHtml(document.getElementById("drivers-summary").textContent)}</p>
+      ${cloneForReport("drivers-list")}
+    </div>
+
     <div class="report-block">${cloneForReport("alltime-panel")}</div>
 
     <div class="report-block">
@@ -1469,11 +1360,13 @@ function generateAndPrintReport() {
 
     <div class="report-block">
       <div class="report-section-title">Branch Comparison</div>
+      <p class="compare-legend">${escHtml(document.getElementById("branch-summary").textContent.replace(/ Click .*$/, ""))}</p>
       ${reportChartHtml(branchChartInstance, null, noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Room Category Performance</div>
+      <p class="compare-legend">${escHtml(document.getElementById("category-summary").textContent)}</p>
       ${reportChartHtml(categoryChartInstance, null, noData)}
     </div>
 

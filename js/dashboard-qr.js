@@ -11,33 +11,7 @@ const SOURCE_LABELS = {
   paper: "Paper form",
 };
 
-function renderSourceBreakdown(rows) {
-  const container = document.getElementById("source-breakdown");
-  container.innerHTML = "";
-
-  if (rows.length === 0) {
-    container.innerHTML = '<p class="empty-note">No responses in this period.</p>';
-    return;
-  }
-
-  const counts = { tablet: 0, room_qr: 0, reception_qr: 0, paper: 0 };
-  rows.forEach((r) => {
-    const key = r.source in counts ? r.source : "tablet"; // older responses have no source: they were tablet
-    counts[key]++;
-  });
-
-  Object.keys(counts).forEach((key) => {
-    const pct = Math.round((counts[key] / rows.length) * 100);
-    const row = document.createElement("div");
-    row.className = "referral-bar-row";
-    row.innerHTML = `
-      <div class="referral-bar-name">${SOURCE_LABELS[key]} (${counts[key]})</div>
-      <div class="referral-bar-track"><div class="referral-bar-fill" style="width:${pct}%"></div></div>
-      <div class="referral-bar-pct">${pct}%</div>
-    `;
-    container.appendChild(row);
-  });
-}
+// renderSourceBreakdown() is in dashboard-charts.js.
 
 function ensureQrView() {
   if (document.getElementById("view-qr")) return;
