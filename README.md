@@ -23,6 +23,7 @@ js/dashboard.js                  Analytics, staff settings, downloadable report
 js/dashboard-feedback.js         "Feedback" page: filters, resolve / reopen, CSV
 js/dashboard-qr.js               QR code sheet (A6, four per A4)
 js/dashboard-compare.js          Analytics "Compare" tab and comparison lines
+js/dashboard-trends.js           Trend charts: day/week/month, previous period, per branch
 js/dashboard-nav.js              Management top bar, tabs, refresh, needs-attention count
 js/dashboard-loyalty.js          Loyalty settings
 js/dashboard-loyalty-overview.js Loyalty overview, corrections, CSV

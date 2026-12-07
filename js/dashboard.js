@@ -578,55 +578,7 @@ function renderCategoryChart(rows) {
   });
 }
 
-function renderTrendChart(rows) {
-  const byDay = {};
-  rows.forEach((r) => {
-    const day = localDayKey(r.created_at);
-    if (!byDay[day]) byDay[day] = [];
-    byDay[day].push(r);
-  });
-
-  const days = Object.keys(byDay).sort();
-  const titleHtml = `${ICONS.trend} Rating Trend`;
-  document.getElementById("trend-title").innerHTML = titleHtml;
-
-  if (trendChartInstance) trendChartInstance.destroy();
-
-  if (days.length === 0) {
-    document.getElementById("trend-chart-canvas-wrap").style.display = "none";
-    document.getElementById("trend-chart-empty").style.display = "block";
-    return;
-  }
-  document.getElementById("trend-chart-canvas-wrap").style.display = "block";
-  document.getElementById("trend-chart-empty").style.display = "none";
-
-  const labels = days.map((d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }));
-  const data = days.map((d) => pooledAverage(byDay[d]) || 0);
-
-  const ctx = document.getElementById("trend-chart").getContext("2d");
-  trendChartInstance = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Avg Rating",
-          data,
-          borderColor: BRAND_COLORS.hpc,
-          backgroundColor: BRAND_COLORS.hpc,
-          tension: 0.35,
-          pointRadius: 4,
-          pointBackgroundColor: BRAND_COLORS.hpc,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      scales: { y: { min: 0, max: 5 } },
-      plugins: { legend: { display: false } },
-    },
-  });
-}
+// renderTrendChart() and renderNpsTrendChart() are in dashboard-trends.js.
 
 // ---------- NPS deep-dive ----------
 
@@ -673,65 +625,6 @@ function renderNpsBreakdownChart(rows) {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { position: "right" } },
-    },
-  });
-}
-
-function renderNpsTrendChart(rows) {
-  document.getElementById("nps-trend-title").innerHTML = `${ICONS.trend} NPS Trend`;
-
-  const answered = rows.filter((r) => r.nps !== null && r.nps !== undefined);
-  const byDay = {};
-  answered.forEach((r) => {
-    const day = localDayKey(r.created_at);
-    if (!byDay[day]) byDay[day] = [];
-    byDay[day].push(r.nps);
-  });
-
-  const days = Object.keys(byDay).sort();
-
-  if (npsTrendChartInstance) npsTrendChartInstance.destroy();
-
-  const wrap = document.getElementById("nps-trend-canvas-wrap");
-  const emptyEl = document.getElementById("nps-trend-empty");
-
-  if (days.length === 0) {
-    wrap.style.display = "none";
-    emptyEl.style.display = "block";
-    return;
-  }
-  wrap.style.display = "block";
-  emptyEl.style.display = "none";
-
-  const labels = days.map((d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }));
-  const data = days.map((d) => {
-    const vals = byDay[d];
-    const promoters = vals.filter((v) => v >= 9).length;
-    const detractors = vals.filter((v) => v <= 6).length;
-    return Math.round(((promoters - detractors) / vals.length) * 100);
-  });
-
-  const ctx = document.getElementById("nps-trend-chart").getContext("2d");
-  npsTrendChartInstance = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "NPS",
-          data,
-          borderColor: BRAND_COLORS.hpt,
-          backgroundColor: BRAND_COLORS.hpt,
-          tension: 0.35,
-          pointRadius: 4,
-          pointBackgroundColor: BRAND_COLORS.hpt,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      scales: { y: { min: -100, max: 100 } },
-      plugins: { legend: { display: false } },
     },
   });
 }
@@ -1546,7 +1439,7 @@ function generateAndPrintReport() {
     <div class="report-block">${cloneForReport("alltime-panel")}</div>
 
     <div class="report-block">
-      <div class="report-section-title">Rating Trend</div>
+      <div class="report-section-title">Rating Trend <span class="report-sub">(${escHtml(trendDescription())})</span></div>
       ${reportChartHtml(trendChartInstance, "trend-chart-canvas-wrap", noData)}
     </div>
 
@@ -1556,7 +1449,7 @@ function generateAndPrintReport() {
     </div>
 
     <div class="report-block">
-      <div class="report-section-title">NPS Trend</div>
+      <div class="report-section-title">NPS Trend <span class="report-sub">(${escHtml(trendDescription())})</span></div>
       ${reportChartHtml(npsTrendChartInstance, "nps-trend-canvas-wrap", "No NPS responses in this period.")}
     </div>
 

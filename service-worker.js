@@ -4,7 +4,7 @@
 // tablets getting stuck with a stale mix of old/new files after updates —
 // which is what caused the intermittent "works sometimes" bugs.
 
-const CACHE_NAME = "paradise-voices-v9";
+const CACHE_NAME = "paradise-voices-v10";
 
 const PRECACHE_URLS = [
   "index.html",
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   "js/dashboard-feedback.js",
   "js/dashboard-nav.js",
   "js/dashboard-compare.js",
+  "js/dashboard-trends.js",
   "assets/logo.png",
   "assets/icon-192.png",
   "assets/icon-512.png",

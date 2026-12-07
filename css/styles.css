@@ -2148,3 +2148,64 @@ input[type="range"] {
   font-size: 0.78rem;
   color: #555;
 }
+
+/* ---- Trend comparisons ---- */
+
+.trend-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin: 12px 0 4px;
+}
+
+.trend-unit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trend-controls-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.trend-controls .chip-group {
+  margin: 0;
+  gap: 6px;
+}
+
+.trend-controls .chip {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.trend-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.trend-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--terracotta);
+}
+
+.trend-toggle:has(input:disabled) {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+#print-report .report-sub {
+  font-weight: 400;
+  font-size: 0.8em;
+  color: #666;
+}

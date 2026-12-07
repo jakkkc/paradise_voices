@@ -105,6 +105,14 @@
 
         <section class="tab-panel" data-tab="trends" data-label="Trends">
         <div class="compare-summary" id="trends-compare-summary" style="display:none;"></div>
+        <div class="trend-controls">
+          <div class="trend-unit" role="group" aria-label="Show points by">
+            <span class="trend-controls-label">Show by</span>
+            <div class="chip-group" id="trend-unit"></div>
+          </div>
+          <label class="trend-toggle"><input type="checkbox" id="trend-previous" /> Compare with previous period</label>
+          <label class="trend-toggle"><input type="checkbox" id="trend-split" /> One line per branch</label>
+        </div>
         <h3 class="section-title" id="trend-title"></h3>
         <div class="chart-wrap" id="trend-chart-canvas-wrap"><canvas id="trend-chart"></canvas></div>
         <p id="trend-chart-empty" class="empty-note" style="display:none;">No data in this period yet.</p>
@@ -245,5 +253,6 @@
   <script src="js/dashboard-feedback.js"></script>
   <script src="js/dashboard-nav.js"></script>
   <script src="js/dashboard-compare.js"></script>
+  <script src="js/dashboard-trends.js"></script>
 </body>
 </html>
