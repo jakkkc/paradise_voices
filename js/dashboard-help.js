@@ -4,7 +4,7 @@
 // data-help="key" gets an ⓘ button; tapping it opens a panel under it
 // that says what the section shows, where the data comes from and how
 // each number is calculated. Works the same with mouse, finger and
-// keyboard. The PDF report gets the same text as an appendix.
+// keyboard. The PDF report uses only the one-line "shows" text (reportAbout).
 // Loaded last. The text below is plain HTML and can be edited freely.
 // ==========================================================
 
@@ -333,20 +333,6 @@ function decorateHelp() {
       if (el.textContent !== line) el.textContent = line;
     }
   });
-}
-
-// ---------- PDF ----------
-
-// "How these numbers are worked out" for the printed report.
-function helpReportHtml(keys) {
-  return `
-    <div class="report-block help-appendix">
-      <div class="report-section-title">How these numbers are worked out</div>
-      ${keys
-        .filter((k) => HELP[k])
-        .map((k) => `<div class="help-appendix-item"><div class="help-panel-title">${HELP[k].title}</div>${helpBodyHtml(HELP[k])}</div>`)
-        .join("")}
-    </div>`;
 }
 
 document.addEventListener("DOMContentLoaded", () => {

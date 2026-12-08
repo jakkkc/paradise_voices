@@ -1199,7 +1199,18 @@ function cloneForReport(id) {
   const copy = src.cloneNode(true);
   copy.removeAttribute("id");
   copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  // Paper can't be clicked or hovered: drop the arrows and hover cards.
+  copy.querySelectorAll("[data-go], [data-tip], [data-fb]").forEach((el) => ["data-go", "data-tip", "data-fb", "role", "tabindex"].forEach((a) => el.removeAttribute(a)));
   return copy.outerHTML;
+}
+
+// One short line under a report section's title: what it shows, then the
+// result in a sentence (the dashboard's own summary, without "click" hints).
+function reportAbout(key, summaryId) {
+  const what = HELP[key] ? HELP[key].shows : "";
+  const el = summaryId ? document.getElementById(summaryId) : null;
+  const result = el && el.style.display !== "none" ? el.textContent.replace(/\s*Click .*$/, "").trim() : "";
+  return `<p class="report-about">${what}${result ? ` <b>${escHtml(result)}</b>` : ""}</p>`;
 }
 
 // A chart as a picture, taken from the live dashboard chart. wrapId is the
@@ -1262,9 +1273,11 @@ function reportCommentsHtml(rows, roomMap, branchMap) {
   });
   groups.resolved.sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at));
 
+  const about = { open: "needsAttention", resolved: "resolved", good: "bestFeedback" };
   const section = (key, title, emptyText) => `
     <div class="report-comment-group">
       <div class="report-section-title">${title} (${groups[key].length})</div>
+      ${reportAbout(about[key])}
       ${groups[key].length ? groups[key].map((r) => reportCommentHtml(r, key, roomMap, branchMap)).join("") : `<p class="empty-note">${emptyText}</p>`}
     </div>`;
 
@@ -1310,23 +1323,25 @@ function generateAndPrintReport() {
 
     <div class="report-block">
       <div class="report-section-title">Key Numbers</div>
+      ${reportAbout("periodCards")}
       ${cloneForReport("icon-stat-row")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Category Ratings</div>
+      ${reportAbout("categoryRatings")}
       ${cloneForReport("stat-grid")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Spread of Stars</div>
-      <p class="compare-legend">${escHtml(document.getElementById("star-spread-summary").textContent)}</p>
+      ${reportAbout("starSpread", "star-spread-summary")}
       ${reportChartHtml(starSpreadChartInstance, "star-spread-wrap", noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">What Drives NPS</div>
-      <p class="compare-legend">${escHtml(document.getElementById("drivers-summary").textContent)}</p>
+      ${reportAbout("drivers", "drivers-summary")}
       ${cloneForReport("drivers-list")}
     </div>
 
@@ -1334,27 +1349,31 @@ function generateAndPrintReport() {
 
     <div class="report-block">
       <div class="report-section-title">Rating Trend <span class="report-sub">(${escHtml(trendDescription(true))})</span></div>
+      ${reportAbout("ratingTrend")}
       ${reportChartHtml(trendChartInstance, "trend-chart-canvas-wrap", noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Feedback Volume <span class="report-sub">(${escHtml(trendDescription())})</span></div>
+      ${reportAbout("volume")}
       ${reportChartHtml(volumeChartInstance, "volume-chart-wrap", noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">NPS Breakdown</div>
+      ${reportAbout("npsBreakdown")}
       <div class="report-chart-small">${reportChartHtml(npsBreakdownChartInstance, "nps-breakdown-wrap", "No NPS responses in this period.")}</div>
     </div>
 
     <div class="report-block">
       <div class="report-section-title">NPS Trend <span class="report-sub">(${escHtml(trendDescription())})</span></div>
+      ${reportAbout("npsTrend", "nps-trend-sub")}
       ${reportChartHtml(npsTrendChartInstance, "nps-trend-canvas-wrap", "No NPS responses in this period.")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Busy Times</div>
-      <p class="compare-legend">${escHtml(document.getElementById("busy-summary").textContent)}</p>
+      ${reportAbout("busyTimes", "busy-summary")}
       <div class="report-sub">By day of the week</div>
       ${reportChartHtml(busyDayChartInstance, null, noData)}
       <div class="report-sub">By hour of the day</div>
@@ -1363,48 +1382,48 @@ function generateAndPrintReport() {
 
     <div class="report-block">
       <div class="report-section-title">Branch Comparison</div>
-      <p class="compare-legend">${escHtml(document.getElementById("branch-summary").textContent.replace(/ Click .*$/, ""))}</p>
+      ${reportAbout("branchComparison", "branch-summary")}
       ${reportChartHtml(branchChartInstance, null, noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Room Category Performance</div>
-      <p class="compare-legend">${escHtml(document.getElementById("category-summary").textContent)}</p>
+      ${reportAbout("roomCategory", "category-summary")}
       ${reportChartHtml(categoryChartInstance, null, noData)}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Staff Leaderboard</div>
+      ${reportAbout("leaderboard")}
       ${cloneForReport("leaderboard-list")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">How Guests Heard About Us</div>
+      ${reportAbout("referral")}
       ${cloneForReport("referral-breakdown")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">How Feedback Was Collected</div>
+      ${reportAbout("source")}
       ${cloneForReport("source-breakdown")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Comment Themes</div>
-      <p class="compare-legend">${escHtml(document.getElementById("themes-summary").textContent)}</p>
+      ${reportAbout("themes", "themes-summary")}
       ${cloneForReport("themes-list")}
     </div>
 
     <div class="report-block">
       <div class="report-section-title">Detractors — Needs Follow-up (${detractors.length})</div>
+      ${reportAbout("detractors")}
       ${detractorHtml}
     </div>
 
     ${reportCommentsHtml(rows, roomMap, branchMap)}
 
-    ${helpReportHtml([
-      "periodCards", "categoryRatings", "starSpread", "drivers", "allTime", "ratingTrend", "volume", "npsBreakdown", "npsTrend",
-      "busyTimes", "branchComparison", "roomCategory", "leaderboard", "referral", "source", "themes", "detractors", "needsAttention", "resolved", "bestFeedback",
-    ])}
   `;
 
   const target = document.getElementById("print-report");

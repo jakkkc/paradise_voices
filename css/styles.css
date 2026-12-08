@@ -2217,6 +2217,19 @@ input[type="range"] {
   color: #555;
 }
 
+/* One short line under each report section: what it shows, then the result. */
+#print-report .report-about {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #666;
+}
+
+#print-report .report-about b {
+  font-weight: 600;
+  color: #3E2723;
+}
+
 /* ---- Trend comparisons ---- */
 
 .trend-controls {
@@ -2751,22 +2764,6 @@ input[type="range"] {
 #print-report .help-btn,
 #print-report .help-panel {
   display: none;
-}
-
-#print-report .help-appendix {
-  break-before: page;
-  font-size: 0.8rem;
-  line-height: 1.45;
-}
-
-#print-report .help-appendix-item {
-  margin-bottom: 10px;
-  break-inside: avoid;
-}
-
-#print-report .help-appendix-item p,
-#print-report .help-appendix-item ul {
-  margin: 0 0 4px;
 }
 
 @media print {

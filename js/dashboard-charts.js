@@ -137,7 +137,9 @@ function renderBranchComparisonChart() {
     if (compared) {
       const leader = aWins >= bWins ? groups[0].branch.code : groups[1].branch.code;
       const wins = Math.max(aWins, bWins);
-      summary = `${leader} ahead on ${wins} of ${compared} area${compared === 1 ? "" : "s"}`;
+      summary = wins
+        ? `${leader} ahead on ${wins} of ${compared} area${compared === 1 ? "" : "s"}`
+        : `${groups[0].branch.code} and ${groups[1].branch.code} level on all ${compared} area${compared === 1 ? "" : "s"}`;
       if (gap && gap.d > 0) summary += ` · biggest gap: ${gap.label} (${fmt1(gap.d)}, ${gap.ahead} ahead)`;
       summary += ".";
       const small = groups.filter((g) => g.rows.length < CMP_MIN).map((g) => `${g.branch.code} has only ${g.rows.length} response${g.rows.length === 1 ? "" : "s"}`);
