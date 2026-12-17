@@ -8,6 +8,7 @@ const NAV_BUTTONS = {
   "view-dashboard": "analytics-btn",
   "view-feedback": "feedback-btn",
   "view-loyalty": "loyalty-btn",
+  "view-vouchers": "vouchers-btn",
   "view-qr": "qr-codes-btn",
   "view-staff": "staff-settings-btn",
 };

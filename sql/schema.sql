@@ -960,3 +960,225 @@ notify pgrst, 'reload schema';
 -- Check: this should list exactly ONE policy for feedback.
 select policyname, cmd, with_check from pg_policies
 where schemaname = 'public' and tablename = 'feedback' and cmd in ('INSERT', 'ALL');
+
+-- ============================================================
+-- Gift vouchers (part 1: issuing and the guest's voucher page)
+-- A voucher is a gift, separate from loyalty points. It is either sold
+-- to a guest (to give to someone) or given free by the hotel, and is for
+-- an amount (KES) or an item ("One night in a Deluxe Cottage").
+-- The guest opens it from a secret link; reception uses the short code.
+-- Every use is its own line in voucher_redemptions (used in part 2).
+-- Safe to run more than once.
+-- ============================================================
+
+begin;
+
+create table if not exists vouchers (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,            -- short, for reception: HPV-XXXX-XXXX
+  token text not null unique,           -- long secret in the guest's link
+  kind text not null check (kind in ('amount', 'item')),
+  value_kes numeric(12,2) check (value_kes is null or value_kes > 0),
+  item_label text,
+  recipient_name text not null,
+  recipient_phone text check (recipient_phone is null or recipient_phone ~ '^\+[0-9]{9,15}$'),
+  from_name text,
+  message text check (message is null or char_length(message) <= 300),
+  origin text not null check (origin in ('sold', 'gift')),
+  paid_kes numeric(12,2) check (paid_kes is null or paid_kes >= 0),
+  payment_method text check (payment_method is null or payment_method in ('cash', 'mpesa', 'card', 'bank')),
+  payment_ref text,
+  gift_reason text check (gift_reason is null or gift_reason in ('birthday', 'apology', 'promotion', 'other')),
+  branch_id uuid references branches(id),  -- null = valid at both branches
+  expires_on date not null,
+  status text not null default 'active' check (status in ('active', 'void')),
+  void_reason text,
+  issued_by text,
+  created_at timestamptz not null default now(),
+  -- An amount voucher needs its amount; an item voucher needs what it is for
+  -- (its value in KES is optional, for the books).
+  constraint voucher_value check (
+    (kind = 'amount' and value_kes is not null and item_label is null)
+    or (kind = 'item' and item_label is not null and btrim(item_label) <> '')
+  ),
+  constraint voucher_origin check (
+    (origin = 'sold' and paid_kes is not null and payment_method is not null and gift_reason is null)
+    or (origin = 'gift' and gift_reason is not null and paid_kes is null and payment_method is null)
+  )
+);
+
+create table if not exists voucher_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  voucher_id uuid not null references vouchers(id),
+  amount_kes numeric(12,2) check (amount_kes is null or amount_kes > 0),  -- null for an item voucher
+  branch_id uuid references branches(id),
+  staff_role text,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists voucher_redemptions_voucher on voucher_redemptions (voucher_id);
+
+-- No direct access: only through the functions below.
+alter table vouchers enable row level security;
+alter table voucher_redemptions enable row level security;
+
+-- A short code without look-alike characters (no 0/O, 1/I/L).
+create or replace function voucher_new_code()
+returns text
+language plpgsql
+set search_path = public, extensions
+as $$
+declare
+  v_chars constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  v_bytes bytea;
+  v_code text;
+begin
+  loop
+    v_bytes := gen_random_bytes(8);
+    v_code := '';
+    for i in 0..7 loop
+      v_code := v_code || substr(v_chars, (get_byte(v_bytes, i) % length(v_chars)) + 1, 1);
+    end loop;
+    v_code := 'HPV-' || substr(v_code, 1, 4) || '-' || substr(v_code, 5, 4);
+    exit when not exists (select 1 from vouchers where code = v_code);
+  end loop;
+  return v_code;
+end;
+$$;
+
+revoke execute on function voucher_new_code() from public, anon, authenticated;
+
+-- What a voucher looks like to anyone allowed to see it: no payment details.
+create or replace function voucher_public(v vouchers)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_used numeric(12,2);
+  v_uses integer;
+  v_today date := (now() at time zone 'Africa/Nairobi')::date;
+  v_state text;
+begin
+  select coalesce(sum(amount_kes), 0), count(*) into v_used, v_uses
+  from voucher_redemptions where voucher_id = v.id;
+
+  v_state := case
+    when v.status = 'void' then 'void'
+    when v.kind = 'item' and v_uses > 0 then 'used'
+    when v.kind = 'amount' and v_used >= v.value_kes then 'used'
+    when v.expires_on < v_today then 'expired'
+    else 'active'
+  end;
+
+  return jsonb_build_object(
+    'code', v.code,
+    'kind', v.kind,
+    'value_kes', v.value_kes,
+    'item_label', v.item_label,
+    'balance_kes', case when v.kind = 'amount' then greatest(v.value_kes - v_used, 0) end,
+    'recipient_name', v.recipient_name,
+    'from_name', v.from_name,
+    'message', v.message,
+    'expires_on', v.expires_on,
+    'branch_name', (select b.name from branches b where b.id = v.branch_id),
+    'state', v_state,
+    'created_at', v.created_at
+  );
+end;
+$$;
+
+revoke execute on function voucher_public(vouchers) from public, anon, authenticated;
+
+-- ---- Management: issue a voucher. Returns its code and secret link token. ----
+create or replace function issue_voucher(input_pin text, payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_kind text := payload->>'kind';
+  v_origin text := payload->>'origin';
+  v_value numeric(12,2) := nullif(payload->>'value_kes', '')::numeric;
+  v_paid numeric(12,2) := nullif(payload->>'paid_kes', '')::numeric;
+  v_expires date := nullif(payload->>'expires_on', '')::date;
+  v_branch uuid := nullif(payload->>'branch_id', '')::uuid;
+  v_row vouchers;
+begin
+  perform assert_management(input_pin);
+
+  if nullif(btrim(payload->>'recipient_name'), '') is null then
+    raise exception 'Enter who the voucher is for.';
+  end if;
+  if v_kind = 'amount' and (v_value is null or v_value <= 0) then
+    raise exception 'Enter the voucher amount.';
+  end if;
+  if v_kind = 'item' and nullif(btrim(payload->>'item_label'), '') is null then
+    raise exception 'Enter what the voucher is for.';
+  end if;
+  if v_expires is null or v_expires < (now() at time zone 'Africa/Nairobi')::date then
+    raise exception 'Choose an expiry date from today onwards.';
+  end if;
+  if v_branch is not null and not exists (select 1 from branches where id = v_branch) then
+    raise exception 'Unknown branch.';
+  end if;
+
+  insert into vouchers (
+    code, token, kind, value_kes, item_label,
+    recipient_name, recipient_phone, from_name, message,
+    origin, paid_kes, payment_method, payment_ref, gift_reason,
+    branch_id, expires_on, issued_by
+  ) values (
+    voucher_new_code(),
+    translate(encode(gen_random_bytes(18), 'base64'), '+/=', '-_'),
+    v_kind,
+    v_value,
+    case when v_kind = 'item' then btrim(payload->>'item_label') end,
+    btrim(payload->>'recipient_name'),
+    nullif(btrim(payload->>'recipient_phone'), ''),
+    nullif(btrim(payload->>'from_name'), ''),
+    nullif(btrim(payload->>'message'), ''),
+    v_origin,
+    case when v_origin = 'sold' then v_paid end,
+    case when v_origin = 'sold' then nullif(payload->>'payment_method', '') end,
+    case when v_origin = 'sold' then nullif(btrim(payload->>'payment_ref'), '') end,
+    case when v_origin = 'gift' then nullif(payload->>'gift_reason', '') end,
+    v_branch,
+    v_expires,
+    'management'
+  )
+  returning * into v_row;
+
+  return voucher_public(v_row) || jsonb_build_object('token', v_row.token);
+end;
+$$;
+
+-- ---- Guest: open a voucher from its link (no PIN; the token is the secret) ----
+create or replace function get_voucher(input_token text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_row vouchers;
+begin
+  select * into v_row from vouchers where token = input_token;
+  if not found then
+    return null;
+  end if;
+  return voucher_public(v_row);
+end;
+$$;
+
+grant execute on function issue_voucher(text, jsonb) to anon;
+grant execute on function get_voucher(text) to anon;
+
+commit;
+
+notify pgrst, 'reload schema';

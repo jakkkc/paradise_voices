@@ -22,6 +22,9 @@ js/paper-entry.js                One-page paper form entry for reception (tempor
 js/dashboard.js                  Analytics, staff settings, downloadable report
 js/dashboard-feedback.js         "Feedback" page: filters, resolve / reopen, CSV
 js/dashboard-qr.js               QR code sheet (A6, four per A4)
+js/dashboard-vouchers.js         Gift vouchers: issue one and send the guest their link on WhatsApp
+voucher.html, js/voucher.js      The guest's gift voucher page (voucher.html?v=<secret>), Share and Save
+css/voucher.css                  Styling for the voucher page
 js/dashboard-compare.js          Analytics "Compare" tab and comparison lines
 js/dashboard-trends.js           Trend charts: day/week/month, previous period, per branch
 js/dashboard-charts.js           Branch/room bars, NPS donut, spread of stars, NPS drivers, channels

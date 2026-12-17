@@ -1,0 +1,434 @@
+/* ==========================================================
+   Paradise Voices — the guest's gift voucher page (voucher.html)
+   Brand: brown #432A17, terracotta #B76542, cream #F3EAE1.
+   ========================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #F3EAE1;
+}
+
+body {
+  font-family: "Work Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #2B1B0F;
+  -webkit-font-smoothing: antialiased;
+}
+
+.vc-page {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: max(22px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 26px;
+}
+
+.vc-top-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #5C3A22;
+}
+
+.vc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2F5A3C;
+  background: #DCEADF;
+}
+
+.vc-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.vc-badge.off {
+  color: #6B5A4C;
+  background: #E7DCD2;
+}
+
+.vc-badge.bad {
+  color: #8E2F28;
+  background: #F4DCD8;
+}
+
+/* ---- Loading / problem ---- */
+
+.vc-state {
+  margin-top: 40px;
+  padding: 32px 24px;
+  border-radius: 24px;
+  background: #FFFDFB;
+  text-align: center;
+  color: #5C3A22;
+  line-height: 1.5;
+  box-shadow: 0 18px 40px rgba(67, 42, 23, 0.12);
+}
+
+.vc-state-logo {
+  width: 64px;
+  height: 80px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* ---- The ticket ---- */
+
+.vc-ticket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #FFFDFB;
+  box-shadow: 0 1px 0 rgba(67, 42, 23, 0.06), 0 18px 40px rgba(67, 42, 23, 0.16);
+}
+
+.vc-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 16px 24px 22px;
+  background: #432A17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* The silk texture glows through the brown; the logo's brown square
+   disappears into it the same way. */
+.vc-silk {
+  position: absolute;
+  inset: 0;
+  background: url("../assets/voucher-silk.jpg") center / cover no-repeat;
+  mix-blend-mode: lighten;
+  filter: brightness(1.9) saturate(1.15);
+}
+
+.vc-logo {
+  position: relative;
+  width: 84px;
+  height: 105px;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+
+.vc-label {
+  position: relative;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: #E2BFAD;
+}
+
+.vc-value {
+  position: relative;
+  margin: 4px 0 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.05;
+  color: #FBF6F1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vc-value .cur {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #E7D6C8;
+}
+
+.vc-value .num {
+  font-size: 54px;
+}
+
+.vc-value .item {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.vc-sub {
+  position: relative;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #E7D6C8;
+}
+
+.vc-perf {
+  position: relative;
+  height: 22px;
+}
+
+.vc-perf::before,
+.vc-perf::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #F3EAE1;
+}
+
+.vc-perf::before {
+  left: -11px;
+}
+
+.vc-perf::after {
+  right: -11px;
+}
+
+.vc-perf {
+  background: linear-gradient(90deg, #E2D3C6 50%, transparent 50%) 22px 10px / 12px 2px repeat-x;
+  background-clip: content-box;
+  padding: 0 22px;
+}
+
+.vc-body {
+  padding: 4px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vc-message {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #5C3A22;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.vc-message .from {
+  font-family: "Work Sans", sans-serif;
+  font-style: normal;
+  font-size: 12px;
+  color: #7A6A5C;
+  white-space: nowrap;
+}
+
+.vc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #EFE5DC;
+}
+
+.vc-key {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #7A6A5C;
+}
+
+.vc-val {
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vc-balance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.vc-balance-text {
+  font-size: 13px;
+  color: #5C3A22;
+}
+
+.vc-balance-text b {
+  font-size: 15px;
+  color: #2B1B0F;
+}
+
+.vc-bar {
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #F1E6DC;
+  overflow: hidden;
+}
+
+.vc-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: #B76542;
+}
+
+.vc-scan {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: #FBF6F1;
+}
+
+.vc-qr {
+  flex-shrink: 0;
+  padding: 7px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px #E7DCD2;
+}
+
+.vc-qr canvas,
+.vc-qr img {
+  display: block;
+  width: 88px !important;
+  height: 88px !important;
+}
+
+.vc-scan-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vc-scan-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vc-scan-sub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #5C3A22;
+}
+
+.vc-code {
+  align-self: flex-start;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #E2D3C6;
+  border-radius: 8px;
+  background: #FFFFFF;
+  font: 600 12.5px "Work Sans", sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #96502F;
+  cursor: pointer;
+}
+
+.vc-terms {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #7A6A5C;
+  text-align: center;
+}
+
+/* Used, expired or cancelled: faded, with a stamp across it. */
+.vc-ticket.off .vc-head,
+.vc-ticket.off .vc-body {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+
+.vc-stamp {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 8px 22px;
+  border: 3px solid #8E2F28;
+  border-radius: 10px;
+  background: rgba(255, 253, 251, 0.85);
+  color: #8E2F28;
+  font: 700 28px "Fraunces", Georgia, serif;
+  letter-spacing: 0.16em;
+}
+
+/* ---- Buttons ---- */
+
+.vc-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.vc-btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 14px;
+  font: 600 15px "Work Sans", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.vc-btn-primary {
+  border: none;
+  background: #B76542;
+  color: #FFFFFF;
+}
+
+.vc-btn-primary:hover {
+  background: #96502F;
+}
+
+.vc-btn-outline {
+  border: 1.5px solid #432A17;
+  background: transparent;
+  color: #432A17;
+}
+
+.vc-state .vc-btn {
+  margin-top: 14px;
+  width: 100%;
+}
+
+.vc-btn:focus-visible,
+.vc-code:focus-visible {
+  outline: 2px solid #B76542;
+  outline-offset: 2px;
+}
+
+.vc-note {
+  margin: 0;
+  min-height: 1em;
+  font-size: 13px;
+  text-align: center;
+  color: #5C3A22;
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Your gift voucher — Hunters Paradise</title>
+  <meta name="theme-color" content="#432A17" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/voucher.css" />
+</head>
+<body>
+  <main class="vc-page">
+    <div class="vc-top">
+      <span class="vc-top-title">Your gift voucher</span>
+      <span class="vc-badge" id="vc-badge" hidden></span>
+    </div>
+
+    <!-- Shown while loading, or when the link doesn't work -->
+    <div class="vc-state" id="vc-state">
+      <img src="assets/logo.png" alt="Hunters Paradise Cottages" class="vc-state-logo" />
+      <p id="vc-state-text">Opening your voucher…</p>
+      <button type="button" class="vc-btn vc-btn-outline" id="vc-retry" hidden>Try again</button>
+    </div>
+
+    <article class="vc-ticket" id="vc-ticket" hidden>
+      <header class="vc-head">
+        <div class="vc-silk" aria-hidden="true"></div>
+        <img src="assets/logo.png" alt="Hunters Paradise Cottages" class="vc-logo" />
+        <div class="vc-label">GIFT VOUCHER</div>
+        <h1 class="vc-value" id="vc-value"></h1>
+        <div class="vc-sub" id="vc-sub"></div>
+      </header>
+
+      <div class="vc-perf" aria-hidden="true"></div>
+
+      <div class="vc-body">
+        <p class="vc-message" id="vc-message" hidden></p>
+
+        <div class="vc-grid">
+          <div>
+            <div class="vc-key">ISSUED TO</div>
+            <div class="vc-val" id="vc-to"></div>
+          </div>
+          <div>
+            <div class="vc-key">VALID UNTIL</div>
+            <div class="vc-val" id="vc-expires"></div>
+          </div>
+        </div>
+
+        <div class="vc-balance" id="vc-balance" hidden>
+          <div class="vc-balance-row">
+            <span class="vc-key">BALANCE</span>
+            <span class="vc-balance-text" id="vc-balance-text"></span>
+          </div>
+          <div class="vc-bar"><div class="vc-bar-fill" id="vc-bar-fill"></div></div>
+        </div>
+
+        <div class="vc-scan">
+          <div class="vc-qr" id="vc-qr" role="img" aria-label="QR code for this voucher"></div>
+          <div class="vc-scan-text">
+            <div class="vc-scan-title" id="vc-scan-title">Show at reception</div>
+            <div class="vc-scan-sub" id="vc-scan-sub"></div>
+            <button type="button" class="vc-code" id="vc-copy">
+              <span id="vc-code"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="vc-terms" id="vc-terms"></p>
+      </div>
+
+      <div class="vc-stamp" id="vc-stamp" hidden></div>
+    </article>
+
+    <div class="vc-actions" id="vc-actions" hidden>
+      <button type="button" class="vc-btn vc-btn-primary" id="vc-share">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg>
+        Share
+      </button>
+      <button type="button" class="vc-btn vc-btn-outline" id="vc-save">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+        Save
+      </button>
+    </div>
+    <p class="vc-note" id="vc-note" role="status"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/voucher.js"></script>
+</body>
+</html>
