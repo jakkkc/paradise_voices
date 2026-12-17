@@ -1352,3 +1352,70 @@ grant execute on function redeem_voucher(text, text, numeric, text) to anon;
 commit;
 
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- Gift vouchers (part 3: management list, cancel and totals)
+-- Run the part 1 and part 2 blocks first. Safe to run more than once.
+-- ============================================================
+
+begin;
+
+-- ---- Management: every voucher, with payment details, uses and link ----
+create or replace function list_vouchers(input_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform assert_management(input_pin);
+
+  return coalesce((
+    select jsonb_agg(
+             voucher_public(v) || jsonb_build_object(
+               'token', v.token,
+               'recipient_phone', v.recipient_phone,
+               'origin', v.origin,
+               'paid_kes', v.paid_kes,
+               'payment_method', v.payment_method,
+               'payment_ref', v.payment_ref,
+               'gift_reason', v.gift_reason,
+               'void_reason', v.void_reason,
+               'used_kes', (select coalesce(sum(r.amount_kes), 0) from voucher_redemptions r where r.voucher_id = v.id),
+               'uses', (select count(*) from voucher_redemptions r where r.voucher_id = v.id),
+               'last_used_at', (select max(r.created_at) from voucher_redemptions r where r.voucher_id = v.id)
+             )
+             order by v.created_at desc
+           )
+    from vouchers v
+  ), '[]'::jsonb);
+end;
+$$;
+
+-- ---- Management: cancel a voucher (it stays on record; it just can't be used) ----
+create or replace function void_voucher(input_pin text, input_code text, input_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform assert_management(input_pin);
+  if nullif(btrim(coalesce(input_reason, '')), '') is null then
+    raise exception 'Give a reason for cancelling.';
+  end if;
+  update vouchers
+  set status = 'void', void_reason = left(btrim(input_reason), 200)
+  where code = input_code and status = 'active';
+  if not found then
+    raise exception 'That voucher was not found or is already cancelled.';
+  end if;
+end;
+$$;
+
+grant execute on function list_vouchers(text) to anon;
+grant execute on function void_voucher(text, text, text) to anon;
+
+commit;
+
+notify pgrst, 'reload schema';

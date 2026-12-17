@@ -65,6 +65,9 @@ function ensureVouchersView() {
     <div class="dashboard-header">
       <h2 style="margin:0;">Gift Vouchers</h2>
     </div>
+    <div class="tab-bar"></div>
+
+    <section class="tab-panel" data-tab="issue" data-label="Issue">
     <p class="empty-note" style="margin-bottom:16px;">A voucher is a gift, separate from loyalty points. The guest gets a link to their voucher on WhatsApp and shows it at reception.</p>
 
     <form id="vch-form" class="vch-form" novalidate>
@@ -166,6 +169,33 @@ function ensureVouchersView() {
       <div id="vch-done-msg" class="status-line" role="status" style="display:none;"></div>
       <button type="button" class="btn-link" id="vch-another">Issue another voucher</button>
     </div>
+    </section>
+
+    <section class="tab-panel" data-tab="list" data-label="All vouchers">
+      <div class="stat-grid" id="vl-stats"></div>
+      <p class="empty-note" id="vl-note" style="margin:8px 0 16px;"></p>
+      <div class="filter-bar vl-filters">
+        <label for="vl-search" class="sr-only">Search vouchers</label>
+        <input type="search" id="vl-search" placeholder="Name, phone or code" autocomplete="off" />
+        <label for="vl-status" class="sr-only">Status</label>
+        <select id="vl-status">
+          <option value="">Every status</option>
+          <option value="active">Ready to use</option>
+          <option value="used">Used</option>
+          <option value="expired">Expired</option>
+          <option value="void">Cancelled</option>
+        </select>
+        <label for="vl-origin" class="sr-only">Sold or gift</label>
+        <select id="vl-origin">
+          <option value="">Sold and gifts</option>
+          <option value="sold">Sold</option>
+          <option value="gift">Gifts from the hotel</option>
+        </select>
+        <button type="button" class="btn btn-secondary vl-csv" id="vl-csv">Download (CSV)</button>
+      </div>
+      <div id="vl-msg" class="status-line" role="status" style="display:none;"></div>
+      <div id="vl-list"></div>
+    </section>
   `;
   document.querySelector(".app-main").appendChild(view);
 }
@@ -350,6 +380,7 @@ function openVouchersView() {
   ensureVouchersView();
   vchFillBranches();
   showView("view-vouchers");
+  if (vchEl("view-vouchers").dataset.tab === "list") vlLoad();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -369,4 +400,279 @@ document.addEventListener("DOMContentLoaded", () => {
     vchReset();
     window.scrollTo(0, 0);
   });
+});
+
+// ==========================================================
+// Part 3: "All vouchers" tab - every voucher, totals, resend,
+// cancel and CSV. Uses csvText/csvNum/csvPhone/downloadCsv from
+// dashboard-loyalty-overview.js.
+// ==========================================================
+
+const VL_STATES = {
+  active: ["Ready to use", "ok"],
+  used: ["Used", "off"],
+  expired: ["Expired", "bad"],
+  void: ["Cancelled", "bad"],
+};
+
+const vl = { rows: null, loading: false, cancelling: null };
+
+function vlDate(iso) {
+  if (!iso) return "";
+  const s = String(iso);
+  const d = s.length === 10 ? new Date(`${s}T00:00:00`) : new Date(s);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function vlMsg(text, kind) {
+  const el = vchEl("vl-msg");
+  el.textContent = text || "";
+  el.className = "status-line" + (kind ? " " + kind : "");
+  el.style.display = text ? "" : "none";
+}
+
+// What a voucher is worth in KES: its amount, or an item's optional worth.
+function vlWorth(v) {
+  return v.value_kes === null || v.value_kes === undefined ? null : Number(v.value_kes);
+}
+
+// Value already used: amounts taken off, or a used item's worth.
+function vlUsed(v) {
+  if (v.kind === "amount") return Number(v.used_kes) || 0;
+  return v.uses > 0 ? vlWorth(v) || 0 : 0;
+}
+
+// Value still to be honoured, for vouchers that can still be used.
+function vlLeft(v) {
+  if (v.kind === "amount") return Number(v.balance_kes) || 0;
+  return v.state === "active" ? vlWorth(v) || 0 : 0;
+}
+
+async function vlLoad() {
+  if (vl.loading) return;
+  vl.loading = true;
+  vlMsg("Loading vouchers…");
+  const { data, error } = await db.rpc("list_vouchers", { input_pin: mgmtState.pin });
+  vl.loading = false;
+  if (error) {
+    vlMsg(vchFriendly(error), "error");
+    return;
+  }
+  vl.rows = data || [];
+  vlMsg("");
+  vlRenderStats();
+  vlRenderList();
+}
+
+function vlRenderStats() {
+  const rows = vl.rows;
+  const sum = (list, fn) => list.reduce((t, v) => t + fn(v), 0);
+  const sold = rows.filter((v) => v.origin === "sold");
+  const gifts = rows.filter((v) => v.origin === "gift");
+  const active = rows.filter((v) => v.state === "active");
+  const expired = rows.filter((v) => v.state === "expired");
+  const noWorth = active.filter((v) => v.kind === "item" && vlWorth(v) === null).length;
+
+  const cards = [
+    { v: `KES ${vchMoney(sum(sold, (v) => Number(v.paid_kes) || 0))}`, l: `Sold · ${sold.length} voucher${sold.length === 1 ? "" : "s"}` },
+    { v: `KES ${vchMoney(sum(gifts, (v) => vlWorth(v) || 0))}`, l: `Given free · ${gifts.length} voucher${gifts.length === 1 ? "" : "s"}` },
+    { v: `KES ${vchMoney(sum(rows, vlUsed))}`, l: "Used so far" },
+    { v: `KES ${vchMoney(sum(active, vlLeft))}`, l: `Still owed · ${active.length} ready to use` },
+    { v: `KES ${vchMoney(sum(expired, (v) => (v.kind === "amount" ? Number(v.balance_kes) || 0 : vlWorth(v) || 0)))}`, l: "Expired unused" },
+  ];
+  vchEl("vl-stats").innerHTML = cards
+    .map((c) => `<div class="stat-card"><div class="stat-value">${escHtml(c.v)}</div><div class="stat-label">${escHtml(c.l)}</div></div>`)
+    .join("");
+
+  vchEl("vl-note").textContent =
+    "All time, both branches. “Still owed” is what guests can still use: balances on amount vouchers plus the worth of unused item vouchers." +
+    (noWorth ? ` ${noWorth} ready-to-use item voucher${noWorth === 1 ? " has" : "s have"} no worth set, so ${noWorth === 1 ? "it isn't" : "they aren't"} counted.` : "");
+}
+
+function vlFiltered() {
+  const q = vchEl("vl-search").value.trim().toLowerCase();
+  const qDigits = q.replace(/\D/g, "");
+  const status = vchEl("vl-status").value;
+  const origin = vchEl("vl-origin").value;
+  return vl.rows.filter((v) => {
+    if (status && v.state !== status) return false;
+    if (origin && v.origin !== origin) return false;
+    if (!q) return true;
+    const text = [v.code, v.recipient_name, v.from_name, v.item_label, v.payment_ref].join(" ").toLowerCase();
+    if (text.includes(q) || text.replace(/-/g, "").includes(q.replace(/-/g, ""))) return true;
+    return qDigits.length >= 4 && (v.recipient_phone || "").replace(/\D/g, "").includes(qDigits.replace(/^0/, ""));
+  });
+}
+
+function vlOriginText(v) {
+  if (v.origin === "sold") {
+    const how = VCH_METHODS[v.payment_method] || v.payment_method || "";
+    return `Sold for KES ${vchMoney(v.paid_kes)}${how ? ` · ${how}` : ""}${v.payment_ref ? ` · ${v.payment_ref}` : ""}`;
+  }
+  return `Gift · ${VCH_REASONS[v.gift_reason] || "Other"}`;
+}
+
+function vlRowHtml(v) {
+  const [badge, cls] = VL_STATES[v.state] || ["", ""];
+  const amount = v.kind === "amount";
+  const pct = amount && v.value_kes ? Math.max(0, Math.min(100, (Number(v.balance_kes) / Number(v.value_kes)) * 100)) : 0;
+  const value = amount
+    ? `KES ${vchMoney(v.balance_kes)} <span class="vl-of">left of ${vchMoney(v.value_kes)}</span>`
+    : `${escHtml(v.item_label)}${vlWorth(v) !== null ? ` <span class="vl-of">worth KES ${vchMoney(v.value_kes)}</span>` : ""}`;
+  const used = v.uses > 0 ? `Used ${v.uses} time${v.uses === 1 ? "" : "s"}, last on ${vlDate(v.last_used_at)}` : "Not used yet";
+  const facts = [
+    `For <b>${escHtml(v.recipient_name)}</b>${v.recipient_phone ? ` · ${escHtml(v.recipient_phone)}` : ""}`,
+    v.from_name ? `From ${escHtml(v.from_name)}` : "",
+    escHtml(vlOriginText(v)),
+    `Issued ${vlDate(v.created_at)} · valid until ${vlDate(v.expires_on)} · ${escHtml(v.branch_name || "Both branches")}`,
+    escHtml(used),
+    v.state === "void" && v.void_reason ? `Cancelled: ${escHtml(v.void_reason)}` : "",
+  ].filter(Boolean);
+
+  const canUse = v.state === "active";
+  const cancelling = vl.cancelling === v.code;
+  return `
+    <div class="card vl-row ${canUse ? "" : "vl-row-off"}" data-code="${escHtml(v.code)}">
+      <div class="vl-row-top">
+        <span class="vl-code">${escHtml(v.code)}</span>
+        <span class="vr-badge ${cls}">${badge}</span>
+      </div>
+      <div class="vl-value">${value}</div>
+      ${amount ? `<div class="vl-bar"><div style="width:${pct}%"></div></div>` : ""}
+      <div class="vl-facts">${facts.map((f) => `<div>${f}</div>`).join("")}</div>
+      <div class="vl-actions">
+        ${canUse ? `<button type="button" class="btn btn-secondary" data-act="send">Send on WhatsApp</button>` : ""}
+        <button type="button" class="btn btn-secondary" data-act="copy">Copy link</button>
+        <a class="btn btn-secondary" href="${escHtml(vchLink(v.token))}" target="_blank" rel="noopener">Open voucher</a>
+        ${canUse && !cancelling ? `<button type="button" class="btn btn-secondary vl-danger" data-act="cancel">Cancel voucher</button>` : ""}
+      </div>
+      ${
+        cancelling
+          ? `<div class="vl-cancel">
+          <label for="vl-reason">Why is it being cancelled? <span class="loyalty-muted">(saved with it)</span></label>
+          <input type="text" id="vl-reason" maxlength="200" placeholder="e.g. Refunded to the buyer on 3 Jan" autocomplete="off" />
+          <p class="empty-note">The guest will no longer be able to use it. This can't be undone.</p>
+          <div class="vl-actions">
+            <button type="button" class="btn btn-primary vl-danger-solid" data-act="confirm-cancel">Cancel this voucher</button>
+            <button type="button" class="btn btn-secondary" data-act="keep">Keep it</button>
+          </div>
+        </div>`
+          : ""
+      }
+    </div>`;
+}
+
+function vlRenderList() {
+  if (!vl.rows) return;
+  const rows = vlFiltered();
+  const list = vchEl("vl-list");
+  if (!vl.rows.length) {
+    list.innerHTML = `<p class="empty-note">No vouchers yet. Issue one on the Issue tab.</p>`;
+    return;
+  }
+  if (!rows.length) {
+    list.innerHTML = `<p class="empty-note">No vouchers match. Clear the search or filters.</p>`;
+    return;
+  }
+  list.innerHTML = `<p class="empty-note vl-count">Showing ${rows.length} of ${vl.rows.length}</p>` + rows.map(vlRowHtml).join("");
+  const reason = vchEl("vl-reason");
+  if (reason) reason.focus();
+}
+
+async function vlAction(e) {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const code = btn.closest(".vl-row").dataset.code;
+  const v = vl.rows.find((r) => r.code === code);
+  if (!v) return;
+  const act = btn.dataset.act;
+  const link = vchLink(v.token);
+
+  if (act === "send") {
+    const to = v.recipient_phone ? v.recipient_phone.replace(/^\+/, "") : "";
+    window.open(`https://wa.me/${to}?text=${encodeURIComponent(vchWhatsAppText(v, link))}`, "_blank", "noopener");
+  } else if (act === "copy") {
+    try {
+      await navigator.clipboard.writeText(link);
+      vlMsg(`Link for ${v.code} copied.`, "ok");
+    } catch (err) {
+      vlMsg(`Link for ${v.code}: ${link}`);
+    }
+  } else if (act === "cancel") {
+    vl.cancelling = code;
+    vlMsg("");
+    vlRenderList();
+  } else if (act === "keep") {
+    vl.cancelling = null;
+    vlRenderList();
+  } else if (act === "confirm-cancel") {
+    const reason = vchEl("vl-reason").value.trim();
+    if (!reason) {
+      vlMsg("Give a reason for cancelling.", "error");
+      vchEl("vl-reason").focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Cancelling…";
+    const { error } = await db.rpc("void_voucher", { input_pin: mgmtState.pin, input_code: code, input_reason: reason });
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = "Cancel this voucher";
+      vlMsg(vchFriendly(error), "error");
+      return;
+    }
+    vl.cancelling = null;
+    await vlLoad();
+    vlMsg(`${code} is cancelled.`, "ok");
+  }
+}
+
+function vlDownload() {
+  if (!vl.rows || !vl.rows.length) {
+    vlMsg("There are no vouchers to download yet.", "error");
+    return;
+  }
+  const rows = [
+    ["Code", "Status", "Type", "Amount or item", "Worth (KES)", "Balance (KES)", "Used (KES)", "Times used", "Last used", "For", "Phone", "From", "Sold or gift", "Paid (KES)", "Paid by", "Reference", "Gift reason", "Valid at", "Issued", "Valid until", "Cancel reason"],
+  ];
+  vlFiltered().forEach((v) =>
+    rows.push([
+      csvText(v.code),
+      csvText((VL_STATES[v.state] || [v.state])[0]),
+      v.kind === "amount" ? "Amount" : "Item",
+      csvText(v.kind === "amount" ? `KES ${vchMoney(v.value_kes)}` : v.item_label),
+      csvNum(v.value_kes),
+      v.kind === "amount" ? csvNum(v.balance_kes) : "",
+      csvNum(vlUsed(v)),
+      csvNum(v.uses),
+      v.last_used_at ? String(v.last_used_at).slice(0, 10) : "",
+      csvText(v.recipient_name),
+      csvPhone(v.recipient_phone),
+      csvText(v.from_name),
+      v.origin === "sold" ? "Sold" : "Gift",
+      csvNum(v.paid_kes),
+      csvText(VCH_METHODS[v.payment_method] || v.payment_method),
+      csvText(v.payment_ref),
+      csvText(VCH_REASONS[v.gift_reason] || v.gift_reason),
+      csvText(v.branch_name || "Both branches"),
+      String(v.created_at).slice(0, 10),
+      csvText(v.expires_on),
+      csvText(v.void_reason),
+    ])
+  );
+  downloadCsv(`paradise-voices-gift-vouchers-${vchIsoDate(new Date())}.csv`, rows);
+  vlMsg(`Downloaded ${rows.length - 1} voucher${rows.length === 2 ? "" : "s"}.`, "ok");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const view = vchEl("view-vouchers");
+  view.addEventListener("tabchange", (e) => {
+    if (e.detail === "list") vlLoad();
+  });
+  vchEl("vl-list").addEventListener("click", vlAction);
+  vchEl("vl-list").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id === "vl-reason") vchEl("vl-list").querySelector('[data-act="confirm-cancel"]').click();
+  });
+  ["vl-search", "vl-status", "vl-origin"].forEach((id) => vchEl(id).addEventListener("input", vlRenderList));
+  vchEl("vl-csv").addEventListener("click", vlDownload);
 });

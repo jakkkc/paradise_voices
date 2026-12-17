@@ -169,7 +169,7 @@ function followScore(el) {
 // ---------- Wiring ----------
 
 document.addEventListener("DOMContentLoaded", () => {
-  ["view-dashboard", "view-loyalty", "view-staff"].forEach(initTabs);
+  ["view-dashboard", "view-loyalty", "view-vouchers", "view-staff"].forEach(initTabs);
 
   // Pressing the page you are already on only scrolls up, so it can't reload
   // a form you are filling in.

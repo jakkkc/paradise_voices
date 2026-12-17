@@ -1337,6 +1337,140 @@ input[type="range"] {
   padding: 12px 14px;
 }
 
+#vl-stats .stat-value {
+  font-size: 1.45rem;
+  white-space: nowrap;
+}
+
+.vl-filters input[type="search"] {
+  flex: 1 1 220px;
+  width: auto;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--white);
+}
+
+.vl-filters select {
+  flex: 0 1 180px;
+  width: auto;
+  margin: 0;
+  padding: 10px 14px;
+}
+
+.vl-csv {
+  width: auto;
+  padding: 10px 16px;
+}
+
+.vl-count {
+  margin: 14px 0 8px;
+}
+
+.vl-row {
+  max-width: 100%;
+  margin: 0 0 12px;
+  padding: 16px 18px;
+}
+
+.vl-row-off .vl-value,
+.vl-row-off .vl-bar {
+  opacity: 0.55;
+}
+
+.vl-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.vl-code {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--terracotta-dark);
+}
+
+.vl-value {
+  margin-top: 6px;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.vl-of {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.vl-bar {
+  height: 6px;
+  margin: 8px 0 2px;
+  border-radius: 3px;
+  background: #F1E6DC;
+  overflow: hidden;
+}
+
+.vl-bar div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--terracotta);
+}
+
+.vl-facts {
+  margin-top: 10px;
+  display: grid;
+  gap: 3px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.vl-facts b {
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+.vl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vl-actions .btn {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.vl-danger {
+  color: var(--danger);
+}
+
+.vl-danger-solid {
+  background: var(--danger);
+}
+
+.vl-danger-solid:hover {
+  background: #96342D;
+}
+
+.vl-cancel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.vl-cancel input {
+  margin-bottom: 6px;
+}
+
 /* ---- Loyalty settings ---- */
 
 .loyalty-grid {
