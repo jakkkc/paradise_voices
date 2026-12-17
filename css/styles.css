@@ -1414,6 +1414,197 @@ input[type="range"] {
   }
 }
 
+/* ---- Gift voucher desk (reception) ---- */
+
+#view-voucher-desk [hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.vr-scan-btn {
+  gap: 10px;
+}
+
+.vr-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.vr-or::before,
+.vr-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+#vr-code {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  font-weight: 600;
+}
+
+#vr-code::placeholder {
+  font-weight: 400;
+}
+
+.vr-camera {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.vr-camera video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #1d130b;
+}
+
+.vr-frame {
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 64%;
+  aspect-ratio: 1;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.vr-camera {
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.vr-camera-hint {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 12px 0;
+}
+
+.vr-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.vr-code-text {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--terracotta-dark);
+}
+
+.vr-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vr-badge.ok {
+  background: #DCEADF;
+  color: #2F5A3C;
+}
+
+.vr-badge.off {
+  background: var(--border);
+  color: var(--text-muted);
+}
+
+.vr-badge.bad {
+  background: #F4DCD8;
+  color: #8E2F28;
+}
+
+.vr-value {
+  font-family: var(--font-heading);
+  font-size: 2.2rem;
+  line-height: 1.1;
+  color: var(--brown);
+}
+
+.vr-value-item {
+  font-size: 1.5rem;
+}
+
+.vr-sub {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.vr-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.vr-facts span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.vr-facts b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vr-blocked {
+  margin: 4px 0 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #F4DCD8;
+  color: #8E2F28;
+  font-weight: 600;
+  text-align: center;
+}
+
+.vr-amount-row {
+  display: flex;
+  gap: 8px;
+}
+
+.vr-amount-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.vr-all {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0 14px;
+  height: 48px;
+  font-size: 0.85rem;
+}
+
+.vr-done {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
 /* ---- Loyalty desk (reception) ---- */
 
 .desk-card {

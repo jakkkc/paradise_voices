@@ -1182,3 +1182,173 @@ grant execute on function get_voucher(text) to anon;
 commit;
 
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- Gift vouchers (part 2: reception redeems vouchers)
+-- Reception finds a voucher by its code (typed) or its QR code (the
+-- link's secret), then takes an amount off or marks an item voucher used.
+-- Each use is its own line in voucher_redemptions; nothing is overwritten.
+-- Run the part 1 block first. Safe to run more than once.
+-- ============================================================
+
+begin;
+
+-- The reception login's branch, or an error for any other PIN.
+create or replace function voucher_desk_branch(input_pin text)
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_branch uuid;
+begin
+  select sr.branch_id into v_branch
+  from staff_roles sr
+  where sr.pin = input_pin and sr.role_key <> 'management' and sr.branch_id is not null
+  limit 1;
+  if v_branch is null then
+    raise exception 'Invalid reception PIN';
+  end if;
+  return v_branch;
+end;
+$$;
+
+revoke execute on function voucher_desk_branch(text) from public, anon, authenticated;
+
+-- "hpv 7k2q 9d4m", "7K2Q9D4M" or "HPV-7K2Q-9D4M" -> "HPV-7K2Q-9D4M".
+create or replace function voucher_clean_code(input_code text)
+returns text
+language sql
+immutable
+as $$
+  select case
+    when c ~ '^HPV[A-Z0-9]{8}$' then 'HPV-' || substr(c, 4, 4) || '-' || substr(c, 8, 4)
+    when c ~ '^[A-Z0-9]{8}$' then 'HPV-' || substr(c, 1, 4) || '-' || substr(c, 5, 4)
+    else c
+  end
+  from (select upper(regexp_replace(coalesce(input_code, ''), '[^A-Za-z0-9]', '', 'g')) as c) x;
+$$;
+
+-- What reception sees: the voucher, whether this branch can take it, and
+-- every earlier use.
+create or replace function voucher_desk_view(v vouchers, desk_branch uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select voucher_public(v) || jsonb_build_object(
+    'branch_ok', v.branch_id is null or v.branch_id = desk_branch,
+    'uses', coalesce((
+      select jsonb_agg(
+               jsonb_build_object(
+                 'amount_kes', r.amount_kes,
+                 'branch_name', b.name,
+                 'note', r.note,
+                 'created_at', r.created_at
+               )
+               order by r.created_at desc
+             )
+      from voucher_redemptions r
+      left join branches b on b.id = r.branch_id
+      where r.voucher_id = v.id
+    ), '[]'::jsonb)
+  );
+$$;
+
+revoke execute on function voucher_desk_view(vouchers, uuid) from public, anon, authenticated;
+
+-- ---- Reception: look a voucher up by its code or QR (link secret) ----
+create or replace function find_voucher(input_pin text, input_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_branch uuid := voucher_desk_branch(input_pin);
+  v_row vouchers;
+begin
+  select * into v_row from vouchers
+  where code = voucher_clean_code(input_code) or token = btrim(input_code)
+  limit 1;
+  if not found then
+    return null;
+  end if;
+  return voucher_desk_view(v_row, v_branch);
+end;
+$$;
+
+-- ---- Reception: use a voucher ----
+-- Amount vouchers: input_amount is what comes off the bill (up to the balance).
+-- Item vouchers: input_amount is ignored; the voucher is used in full.
+create or replace function redeem_voucher(input_pin text, input_code text, input_amount numeric, input_note text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_branch uuid := voucher_desk_branch(input_pin);
+  v_role text;
+  v_row vouchers;
+  v_state text;
+  v_balance numeric(12,2);
+begin
+  select role_key into v_role from staff_roles
+  where pin = input_pin and role_key <> 'management' and branch_id is not null
+  limit 1;
+
+  -- Lock the voucher so two desks can't use the same balance at once.
+  select * into v_row from vouchers
+  where code = voucher_clean_code(input_code) or token = btrim(input_code)
+  limit 1
+  for update;
+  if not found then
+    raise exception 'Voucher not found.';
+  end if;
+
+  v_state := voucher_public(v_row)->>'state';
+  if v_state = 'used' then
+    raise exception 'This voucher has already been used in full.';
+  elsif v_state = 'expired' then
+    raise exception 'This voucher expired on %.', to_char(v_row.expires_on, 'FMDD Mon YYYY');
+  elsif v_state = 'void' then
+    raise exception 'This voucher was cancelled.';
+  end if;
+  if v_row.branch_id is not null and v_row.branch_id <> v_branch then
+    raise exception 'This voucher is only valid at %.', (select name from branches where id = v_row.branch_id);
+  end if;
+
+  if v_row.kind = 'amount' then
+    v_balance := (voucher_public(v_row)->>'balance_kes')::numeric;
+    if input_amount is null or input_amount <= 0 then
+      raise exception 'Enter the amount to take off.';
+    end if;
+    if input_amount > v_balance then
+      raise exception 'Only KES % is left on this voucher.', case when v_balance = trunc(v_balance) then to_char(v_balance, 'FM999,999,990') else to_char(v_balance, 'FM999,999,990.00') end;
+    end if;
+  end if;
+
+  insert into voucher_redemptions (voucher_id, amount_kes, branch_id, staff_role, note)
+  values (
+    v_row.id,
+    case when v_row.kind = 'amount' then round(input_amount, 2) end,
+    v_branch,
+    v_role,
+    nullif(left(btrim(coalesce(input_note, '')), 120), '')
+  );
+
+  return voucher_desk_view(v_row, v_branch);
+end;
+$$;
+
+grant execute on function find_voucher(text, text) to anon;
+grant execute on function redeem_voucher(text, text, numeric, text) to anon;
+
+commit;
+
+notify pgrst, 'reload schema';
