@@ -113,9 +113,13 @@ function vcRender(v) {
 
   const qr = vcEl("vc-qr");
   qr.innerHTML = "";
-  qr.setAttribute("aria-label", `QR code for voucher ${v.code}`);
   // Drawn large so it stays sharp; CSS shows it at 88px.
   new QRCode(qr, { text: vcLink(), width: 264, height: 264, colorDark: "#2B1B0F", colorLight: "#FFFFFF", correctLevel: QRCode.CorrectLevel.M });
+
+  const zoomable = v.state === "active";
+  vcEl("vc-qr-btn").disabled = !zoomable;
+  vcEl("vc-qr-btn").setAttribute("aria-label", zoomable ? "Enlarge the QR code" : "QR code");
+  vcEl("vc-qr-hint").hidden = !zoomable;
 
   const ticket = vcEl("vc-ticket");
   ticket.classList.toggle("off", v.state !== "active");
@@ -155,6 +159,16 @@ function vcNote(text) {
   note.textContent = text;
   clearTimeout(vcNote.timer);
   vcNote.timer = setTimeout(() => (note.textContent = ""), 4000);
+}
+
+// Fills the screen with the QR code so the reception tablet can read it.
+function vcZoom() {
+  const box = vcEl("vc-zoom-qr");
+  box.innerHTML = "";
+  new QRCode(box, { text: vcLink(), width: 800, height: 800, colorDark: "#000000", colorLight: "#FFFFFF", correctLevel: QRCode.CorrectLevel.M });
+  box.removeAttribute("title"); // the library puts the secret link in a tooltip
+  vcEl("vc-zoom-code").textContent = vc.voucher.code;
+  vcEl("vc-zoom").showModal();
 }
 
 async function vcCopy() {
@@ -398,6 +412,8 @@ async function vcSave() {
 document.addEventListener("DOMContentLoaded", () => {
   vcEl("vc-retry").addEventListener("click", vcLoad);
   vcEl("vc-copy").addEventListener("click", vcCopy);
+  vcEl("vc-qr-btn").addEventListener("click", vcZoom);
+  vcEl("vc-zoom-close").addEventListener("click", () => vcEl("vc-zoom").close());
   vcEl("vc-share").addEventListener("click", vcShare);
   vcEl("vc-save").addEventListener("click", vcSave);
   vcLoad();

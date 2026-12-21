@@ -295,8 +295,30 @@ body {
   background: #FBF6F1;
 }
 
-.vc-qr {
+.vc-qr-btn {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: #96502F;
+  cursor: pointer;
+}
+
+.vc-qr-btn:disabled {
+  cursor: default;
+}
+
+.vc-qr-hint {
+  font: 600 12px "Work Sans", sans-serif;
+}
+
+.vc-qr {
+  display: block;
   padding: 7px;
   border-radius: 10px;
   background: #FFFFFF;
@@ -415,6 +437,67 @@ body {
   width: 100%;
 }
 
+/* ---- QR code filling the screen ---- */
+
+.vc-zoom {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 20px;
+  border: none;
+  background: #FFFFFF;
+  color: #2B1B0F;
+  text-align: center;
+  overflow: auto;
+}
+
+.vc-zoom[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 14px;
+}
+
+.vc-zoom-title {
+  margin: 0;
+  font: 600 22px "Fraunces", Georgia, serif;
+}
+
+/* As big as the screen allows, upright or sideways. */
+.vc-zoom-qr {
+  flex-shrink: 0;
+  width: min(100%, 62vh, 480px);
+  margin: 14px 0;
+  aspect-ratio: 1;
+}
+
+.vc-zoom-qr canvas,
+.vc-zoom-qr img {
+  width: 100%;
+  height: 100%;
+}
+
+.vc-zoom-code {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.vc-zoom-tip {
+  margin: 0;
+  font-size: 13px;
+  color: #7A6A5C;
+}
+
+.vc-zoom .vc-btn {
+  flex: none;
+  width: min(100%, 320px);
+}
+
+.vc-qr-btn:focus-visible,
 .vc-btn:focus-visible,
 .vc-code:focus-visible {
   outline: 2px solid #B76542;

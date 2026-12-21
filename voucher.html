@@ -63,7 +63,10 @@
         </div>
 
         <div class="vc-scan">
-          <div class="vc-qr" id="vc-qr" role="img" aria-label="QR code for this voucher"></div>
+          <button type="button" class="vc-qr-btn" id="vc-qr-btn" aria-haspopup="dialog">
+            <span class="vc-qr" id="vc-qr"></span>
+            <span class="vc-qr-hint" id="vc-qr-hint">Tap to enlarge</span>
+          </button>
           <div class="vc-scan-text">
             <div class="vc-scan-title" id="vc-scan-title">Show at reception</div>
             <div class="vc-scan-sub" id="vc-scan-sub"></div>
@@ -92,6 +95,15 @@
     </div>
     <p class="vc-note" id="vc-note" role="status"></p>
   </main>
+
+  <!-- The QR code filling the screen, for reception to scan -->
+  <dialog class="vc-zoom" id="vc-zoom" aria-labelledby="vc-zoom-title">
+    <h2 class="vc-zoom-title" id="vc-zoom-title">Show this to reception</h2>
+    <div class="vc-zoom-qr" id="vc-zoom-qr"></div>
+    <div class="vc-zoom-code" id="vc-zoom-code"></div>
+    <p class="vc-zoom-tip">Hard to scan? Turn up your screen brightness.</p>
+    <button type="button" class="vc-btn vc-btn-outline" id="vc-zoom-close">Close</button>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
