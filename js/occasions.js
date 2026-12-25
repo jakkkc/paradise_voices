@@ -17,7 +17,6 @@ const HANG = {
     `<path d="M0 0C4.5 0 7 7 7 11A7 7 0 0 1-7 11C-7 7-4.5 0 0 0z" fill="${c}"/><path d="M-6.5 10l3.25 3L0 10l3.25 3 3.25-3" fill="none" stroke="#FFFDFB" stroke-width="1.6"/>`,
   flower: (c) =>
     `<g fill="${c}"><circle cy="4" r="4"/><circle cx="4.8" cy="7.5" r="4"/><circle cx="3" cy="13" r="4"/><circle cx="-3" cy="13" r="4"/><circle cx="-4.8" cy="7.5" r="4"/></g><circle cy="9" r="3" fill="#E0A94A"/>`,
-  moon: (c) => `<path d="M5 0A8.5 8.5 0 1 0 5 16A9 9 0 0 1 5 0z" fill="${c}"/>`,
   // A pennant with the bands of the Kenyan flag.
   kenya: () =>
     '<path d="M-10-1h20L0 21z" fill="#2F6B3F"/><path d="M-10-1h20L4.5 11h-9z" fill="#FFFDFB"/><path d="M-10-1h20L5 10H-5z" fill="#A8322B"/><path d="M-10-1h20L7.7 4H-7.7z" fill="#FFFDFB"/><path d="M-10-1h20L8.2 3H-8.2z" fill="#1E1712"/>',
@@ -58,12 +57,6 @@ function easterSunday(year) {
   return [Math.floor(f / 31), (f % 31) + 1];
 }
 
-// EDIT ME each year: Idd-ul-Fitr follows the moon, so set the first and last
-// day to show once it is announced. A year that is missing shows nothing.
-const IDD_DATES = {
-  2027: ["03-10", "03-11"], // expected, not yet confirmed
-};
-
 // ---------- The calendar ----------
 
 // days(year) gives the first and last day as "MM-DD", both included; it may run
@@ -99,15 +92,6 @@ const OCCASIONS = [
     hang: [["flag", "#B76542"], ["star", "#D99A3A", "#FFCB6B"], ["flag", "#432A17"], ["star", "#D99A3A", "#FFCB6B"], ["flag", "#B76542"]],
     piece: "confetti",
     colors: ["#E0AC55", "#E0AC55", "#C98666", "#8FAE97"],
-  },
-  {
-    key: "idd",
-    days: (year) => IDD_DATES[year],
-    welcome: "Idd Mubarak from all of us",
-    thanks: "Idd Mubarak! We hope to see you again soon.",
-    hang: [["star", "#D99A3A", "#FFCB6B"], ["moon", "#4F7A5B", "#7DB78C"], ["star", "#D99A3A", "#FFCB6B"], ["moon", "#4F7A5B", "#7DB78C"], ["star", "#D99A3A", "#FFCB6B"]],
-    piece: "star",
-    colors: ["#E3BE7E", "#A9C4AF"],
   },
   {
     key: "valentine",
@@ -198,9 +182,7 @@ function currentOccasion(now) {
   const { year, day } = occasionToday(now);
   return (
     OCCASIONS.find((o) => {
-      const range = o.days(year);
-      if (!range) return false;
-      const [from, to] = range;
+      const [from, to] = o.days(year);
       return from <= to ? day >= from && day <= to : day >= from || day <= to;
     }) || null
   );
