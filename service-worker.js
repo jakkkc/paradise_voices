@@ -4,7 +4,7 @@
 // tablets getting stuck with a stale mix of old/new files after updates —
 // which is what caused the intermittent "works sometimes" bugs.
 
-const CACHE_NAME = "paradise-voices-v22";
+const CACHE_NAME = "paradise-voices-v23";
 
 const PRECACHE_URLS = [
   "index.html",
@@ -13,6 +13,8 @@ const PRECACHE_URLS = [
   "css/styles.css",
   "js/supabase-client.js",
   "js/app.js",
+  "js/occasions.js",
+  "css/occasions.css",
   "js/guest-mode.js",
   "js/loyalty-reception.js",
   "js/voucher-reception.js",

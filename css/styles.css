@@ -1851,7 +1851,8 @@ input[type="range"] {
 }
 
 /* Guests who scan a QR code must never see staff tools */
-.guest-self #loyalty-open-btn {
+.guest-self #loyalty-open-btn,
+.guest-self #voucher-open-btn {
   display: none !important;
 }
 

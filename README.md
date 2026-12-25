@@ -16,6 +16,7 @@ manifest.json, service-worker.js PWA install + offline cache (network-first)
 css/styles.css                   All styling, including the print styles for reports and QR sheets
 js/supabase-client.js            Supabase connection
 js/app.js                        PIN login, room choice, guest feedback wizard
+js/occasions.js, css/occasions.css  Decorations on special days (calendar at the top; preview with ?theme=christmas)
 js/guest-mode.js                 QR guest mode (?b=HPC&room=K5), no PIN
 js/loyalty-reception.js          Loyalty desk for reception (find, enrol, award, redeem)
 js/voucher-reception.js          Gift voucher desk for reception: scan or type the code, take an amount off
