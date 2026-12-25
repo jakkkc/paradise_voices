@@ -1,6 +1,6 @@
 /* ==========================================================
    Paradise Voices - decorations for special days (js/occasions.js)
-   body[data-occasion] = which day; data-occasion-mode = full | quiet
+   body[data-occasion] = which day is showing; data-occasion-mode = full | quiet
    ========================================================== */
 
 [data-occasion] .app-main {
@@ -21,7 +21,7 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: 2;
-  height: 40px;
+  height: 37px; /* just under the 40px picture, so its top edge never repeats */
   pointer-events: none;
   background: repeat-x center top / 160px 40px;
 }
@@ -35,34 +35,14 @@
   animation: occ-twinkle 3.2s ease-in-out infinite alternate;
 }
 
+/* The lights take turns: the odd ones glow, then the even ones. */
+.occ-garland::before {
+  background-image: var(--glow-a);
+}
+
 .occ-garland::after {
+  background-image: var(--glow-b);
   animation-delay: -3.2s;
-}
-
-/* Christmas: a string of lights. ::before and ::after are the two sets of glows. */
-[data-occasion="christmas"] .occ-garland {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cpath d='M0 1Q80 23 160 1' fill='none' stroke='%23432A17' stroke-width='1.6'/%3E%3Cg fill='%23432A17'%3E%3Cpath d='M13 4h6v5h-6zM45 9h6v5h-6zM77 11h6v5h-6zM109 9h6v5h-6zM141 4h6v5h-6z'/%3E%3C/g%3E%3Cg fill='%23B23A2E'%3E%3Cellipse cx='16' cy='15' rx='5' ry='7'/%3E%3Cellipse cx='112' cy='20' rx='5' ry='7'/%3E%3C/g%3E%3Cg fill='%23D99A3A'%3E%3Cellipse cx='48' cy='20' rx='5' ry='7'/%3E%3Cellipse cx='144' cy='15' rx='5' ry='7'/%3E%3C/g%3E%3Cellipse cx='80' cy='22' rx='5' ry='7' fill='%234F7A5B'/%3E%3C/svg%3E");
-}
-
-[data-occasion="christmas"] .occ-garland::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cg fill='%23F0705F'%3E%3Cellipse cx='16' cy='15' rx='5' ry='7'/%3E%3Ccircle cx='16' cy='15' r='11' opacity='.25'/%3E%3C/g%3E%3Cg fill='%237DB78C'%3E%3Cellipse cx='80' cy='22' rx='5' ry='7'/%3E%3Ccircle cx='80' cy='22' r='11' opacity='.25'/%3E%3C/g%3E%3Cg fill='%23FFCB6B'%3E%3Cellipse cx='144' cy='15' rx='5' ry='7'/%3E%3Ccircle cx='144' cy='15' r='11' opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-[data-occasion="christmas"] .occ-garland::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cg fill='%23FFCB6B'%3E%3Cellipse cx='48' cy='20' rx='5' ry='7'/%3E%3Ccircle cx='48' cy='20' r='11' opacity='.3'/%3E%3C/g%3E%3Cg fill='%23F0705F'%3E%3Cellipse cx='112' cy='20' rx='5' ry='7'/%3E%3Ccircle cx='112' cy='20' r='11' opacity='.25'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* New Year: gold stars between party flags. */
-[data-occasion="newyear"] .occ-garland {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cpath d='M0 1Q80 23 160 1' fill='none' stroke='%23432A17' stroke-width='1.6'/%3E%3Cpath d='M7 3l18 4-10 14z' fill='%23B76542'/%3E%3Cpath d='M71 12h18l-9 17z' fill='%23432A17'/%3E%3Cpath d='M135 7l18-4-8 18z' fill='%23B76542'/%3E%3Cg fill='%23D99A3A'%3E%3Cpath id='s' d='M48 10l2.6 5.8 6.4.7-4.8 4.2 1.4 6.3-5.6-3.3-5.6 3.3 1.4-6.3-4.8-4.2 6.4-.7z'/%3E%3Cpath d='M112 10l2.6 5.8 6.4.7-4.8 4.2 1.4 6.3-5.6-3.3-5.6 3.3 1.4-6.3-4.8-4.2 6.4-.7z'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-[data-occasion="newyear"] .occ-garland::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cg fill='%23FFCB6B'%3E%3Cpath d='M48 10l2.6 5.8 6.4.7-4.8 4.2 1.4 6.3-5.6-3.3-5.6 3.3 1.4-6.3-4.8-4.2 6.4-.7z'/%3E%3Ccircle cx='48' cy='19' r='13' opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-[data-occasion="newyear"] .occ-garland::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cg fill='%23FFCB6B'%3E%3Cpath d='M112 10l2.6 5.8 6.4.7-4.8 4.2 1.4 6.3-5.6-3.3-5.6 3.3 1.4-6.3-4.8-4.2 6.4-.7z'/%3E%3Ccircle cx='112' cy='19' r='13' opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @keyframes occ-twinkle {
@@ -89,8 +69,12 @@
   top: -30px;
   width: var(--size);
   height: var(--size);
-  color: #D3AE98;
   animation: occ-fall var(--time) linear var(--delay) infinite;
+}
+
+/* Hearts float up instead of falling. */
+.occ-rise span {
+  animation-direction: reverse;
 }
 
 .occ-sky svg {
@@ -99,12 +83,8 @@
   height: 100%;
 }
 
-[data-occasion="newyear"] .occ-sky span { color: #E0AC55; }
-[data-occasion="newyear"] .occ-sky span:nth-child(3n) { color: #C98666; }
-[data-occasion="newyear"] .occ-sky span:nth-child(4n) { color: #8FAE97; }
-
 @keyframes occ-fall {
-  to { transform: translate(24px, calc(100vh + 60px)) rotate(260deg); }
+  to { transform: translate(24px, calc(100vh + 60px)) rotate(var(--spin)); }
 }
 
 /* ---- Greeting ---- */
