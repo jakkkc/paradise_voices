@@ -1,13 +1,43 @@
 /* ==========================================================
    Paradise Voices - decorations for special days (js/occasions.js)
    body[data-occasion] = which day is showing; data-occasion-mode = full | quiet
+   Gold, silk and soft light, to match the gift voucher.
    ========================================================== */
+
+/* ---- Silk header with a gold edge ---- */
+
+[data-occasion] .app-header {
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid #B98A42;
+}
+
+[data-occasion] .app-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../assets/voucher-silk.jpg") center 35% / cover no-repeat;
+  mix-blend-mode: lighten;
+  filter: brightness(1.9) saturate(1.1);
+}
+
+/* The logo's brown square disappears into the silk. */
+[data-occasion] .app-header img {
+  mix-blend-mode: lighten;
+}
+
+/* ---- Page ---- */
 
 [data-occasion] .app-main {
   position: relative;
   overflow: hidden;
-  padding-top: 52px; /* room for the garland */
-  background: #FBF6F1;
+  padding-top: 104px; /* room for the garland */
+  background: linear-gradient(#FDF9F3, #F5EADC);
+}
+
+[data-occasion-mode="quiet"] .app-main {
+  padding-top: 72px;
 }
 
 [data-occasion] .app-main > .view {
@@ -15,15 +45,32 @@
   z-index: 1;
 }
 
+/* A fine gold line just inside the card. */
+[data-occasion-mode="full"] .app-main > .card {
+  border-color: #EADBC4;
+  outline: 1px solid rgba(185, 138, 66, 0.5);
+  outline-offset: -9px;
+  box-shadow: 0 24px 60px rgba(67, 42, 23, 0.14);
+}
+
 /* ---- Garland across the top ---- */
 
 .occ-garland {
+  --w: 300px;
+  --h: 90px;
   position: absolute;
   inset: 0 0 auto;
   z-index: 2;
-  height: 37px; /* just under the 40px picture, so its top edge never repeats */
+  height: calc(var(--h) - 3px); /* so the picture's top edge never repeats */
   pointer-events: none;
-  background: repeat-x center top / 160px 40px;
+  background: repeat-x center top / var(--w) var(--h);
+  filter: drop-shadow(0 3px 3px rgba(67, 42, 23, 0.18));
+}
+
+/* Smaller on the rating screens. */
+[data-occasion-mode="quiet"] .occ-garland {
+  --w: 200px;
+  --h: 60px;
 }
 
 .occ-garland::before,
@@ -31,26 +78,26 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: repeat-x center top / 160px 40px;
-  animation: occ-twinkle 3.2s ease-in-out infinite alternate;
+  background: repeat-x center top / var(--w) var(--h);
+  animation: occ-glint 5s ease-in-out infinite alternate;
 }
 
-/* The lights take turns: the odd ones glow, then the even ones. */
+/* The sparkles take turns: every other ornament, then the rest. */
 .occ-garland::before {
   background-image: var(--glow-a);
 }
 
 .occ-garland::after {
   background-image: var(--glow-b);
-  animation-delay: -3.2s;
+  animation-delay: -5s;
 }
 
-@keyframes occ-twinkle {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes occ-glint {
+  0%, 45% { opacity: 0; }
+  100% { opacity: 0.95; }
 }
 
-/* ---- Snow or confetti behind the card ---- */
+/* ---- Soft light and drifting pieces behind the card ---- */
 
 .occ-sky {
   position: absolute;
@@ -59,8 +106,17 @@
   pointer-events: none;
 }
 
-[data-occasion-mode="quiet"] .occ-sky {
-  display: none;
+.occ-sky i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--light), transparent 68%);
+  opacity: 0.6;
+  animation: occ-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes occ-breathe {
+  from { opacity: 0.35; transform: scale(0.94); }
+  to { opacity: 0.75; transform: scale(1.06); }
 }
 
 .occ-sky span {
@@ -69,12 +125,12 @@
   top: -30px;
   width: var(--size);
   height: var(--size);
+  opacity: 0.8;
   animation: occ-fall var(--time) linear var(--delay) infinite;
 }
 
-/* Hearts float up instead of falling. */
-.occ-rise span {
-  animation-direction: reverse;
+[data-occasion-mode="quiet"] .occ-sky span {
+  display: none;
 }
 
 .occ-sky svg {
@@ -84,17 +140,27 @@
 }
 
 @keyframes occ-fall {
-  to { transform: translate(24px, calc(100vh + 60px)) rotate(var(--spin)); }
+  to { transform: translate(30px, calc(100vh + 60px)) rotate(260deg); }
 }
 
-/* ---- Greeting ---- */
+/* ---- Greeting, with a gold rule and diamond under it ---- */
 
 .card .occ-greeting {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
   text-align: center;
+  text-wrap: balance;
   font-family: var(--font-heading);
-  font-size: 1.05rem;
-  color: var(--terracotta-dark);
+  font-size: 1.1rem;
+  color: #855B26;
+}
+
+.occ-greeting::after {
+  content: "";
+  display: block;
+  width: 150px;
+  height: 9px;
+  margin: 12px auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 9'%3E%3Cdefs%3E%3ClinearGradient id='l'%3E%3Cstop stop-color='%23B98A42' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23B98A42'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 4h64v1H0z' fill='url(%23l)'/%3E%3Cpath d='M0 4h64v1H0z' fill='url(%23l)' transform='rotate(180 75 4.5)'/%3E%3Cpath d='M75 .5l4 4-4 4-4-4z' fill='%23B98A42'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* ---- Voucher page ---- */
@@ -104,15 +170,24 @@ body[data-occasion]:has(.vc-page) {
   min-height: 100vh;
 }
 
+body:has(.vc-page) .occ-garland {
+  --w: 240px;
+  --h: 72px;
+}
+
 [data-occasion] .vc-page {
   position: relative;
   z-index: 1;
-  padding-top: 50px;
+  padding-top: 78px;
 }
 
 /* ---- Calm version ---- */
 
 @media (prefers-reduced-motion: reduce) {
+  .occ-sky i {
+    animation: none;
+  }
+
   .occ-sky span {
     top: var(--y);
     animation: none;
@@ -121,6 +196,6 @@ body[data-occasion]:has(.vc-page) {
   .occ-garland::before,
   .occ-garland::after {
     animation: none;
-    opacity: 0.6;
+    opacity: 0.5;
   }
 }
